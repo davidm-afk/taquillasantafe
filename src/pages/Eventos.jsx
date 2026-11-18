@@ -93,7 +93,7 @@ const paquetesEstandar = [
 ];
 
 const staffVendedores = [
-  'Sin definir', 'Isaac', 'Jeshua', 'Fernanda', 'David', 'Tania', 'Monserrat', 'Brigitte', 'Javier', 'Valentina', 'Sandy', 'Yunn'
+  'Sin definir', 'Isaac', 'Jeshua', 'Fernanda', 'David', 'Tania', 'Monserrat', 'Brigitte', 'Javier', 'Valentina', 'Sandy', 'Yunn', 'Redes Sociales'
 ];
 
 // Nombres de meses en español para filtros
