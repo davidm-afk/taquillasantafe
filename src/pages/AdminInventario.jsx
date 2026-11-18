@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProductos } from '../context/ProductosContext';
-import { ArrowLeft, Plus, Pencil, Trash2, Eye, EyeOff, Save, X } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Trash2, Eye, EyeOff, Save, X, ArrowUpDown } from 'lucide-react';
+import OrdenarPaquetesModal from '../components/OrdenarPaquetesModal';
 
 const AREAS = ['Taquilla', 'Cafeteria', 'Eventos'];
 const CATEGORIAS = {
@@ -131,6 +132,7 @@ const AdminInventario = () => {
   const { productos, loadingProductos, agregarProducto, editarProducto, toggleActivo, eliminarProducto } = useProductos();
   const [tabArea, setTabArea] = useState('Taquilla');
   const [showModal, setShowModal] = useState(false);
+  const [showOrdenarModal, setShowOrdenarModal] = useState(false);
   const [editando, setEditando] = useState(null);
 
   const productosArea = productos.filter(p => p.area === tabArea);
@@ -162,9 +164,21 @@ const AdminInventario = () => {
           <h1 className="text-gradient-blue" style={{ margin:0, fontSize:'2rem' }}>Inventario de Artículos</h1>
           <p style={{ margin:0, color:'var(--text-muted)' }}>Administra los artículos en venta de cada área</p>
         </div>
-        <button className="neu-button" onClick={() => { setEditando(null); setShowModal(true); }} style={{ display:'flex', alignItems:'center', gap:8, color:'var(--accent-blue)', fontWeight:'bold', padding:'12px 20px' }}>
-          <Plus size={18}/> Agregar Artículo
-        </button>
+        <div style={{ display:'flex', gap:10 }}>
+          {tabArea === 'Eventos' && (
+            <button 
+              className="neu-button" 
+              onClick={() => setShowOrdenarModal(true)} 
+              style={{ display:'flex', alignItems:'center', gap:8, color:'var(--accent-blue)', fontWeight:'bold', padding:'12px 20px' }}
+              title="Cambiar el orden en el que aparecen los paquetes en Eventos"
+            >
+              <ArrowUpDown size={18}/> Ordenar Paquetes
+            </button>
+          )}
+          <button className="neu-button" onClick={() => { setEditando(null); setShowModal(true); }} style={{ display:'flex', alignItems:'center', gap:8, color:'var(--accent-blue)', fontWeight:'bold', padding:'12px 20px' }}>
+            <Plus size={18}/> Agregar Artículo
+          </button>
+        </div>
       </div>
 
       {/* Tabs de Área */}
@@ -210,6 +224,13 @@ const AdminInventario = () => {
           productoEdit={editando}
           onClose={() => { setShowModal(false); setEditando(null); }}
           onSave={handleSave}
+        />
+      )}
+
+      {showOrdenarModal && (
+        <OrdenarPaquetesModal
+          isOpen={showOrdenarModal}
+          onClose={() => setShowOrdenarModal(false)}
         />
       )}
     </div>

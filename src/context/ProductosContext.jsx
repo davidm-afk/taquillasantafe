@@ -72,6 +72,13 @@ export const ProductosProvider = ({ children }) => {
         }
       } else {
         const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        // Ordenar productos si tienen campo 'orden'
+        docs.sort((a, b) => {
+          const ordA = a.orden !== undefined && a.orden !== null ? a.orden : 9999;
+          const ordB = b.orden !== undefined && b.orden !== null ? b.orden : 9999;
+          if (ordA !== ordB) return ordA - ordB;
+          return (a.nombre || '').localeCompare(b.nombre || '');
+        });
         window.PRODUCTOS_GLOBALES = docs;
         setProductos(docs);
         setLoadingProductos(false);
@@ -96,6 +103,13 @@ export const ProductosProvider = ({ children }) => {
     await deleteDoc(doc(db, 'productos', id));
   }, []);
 
+  const reordenarProductos = useCallback(async (productosOrdenados) => {
+    const promises = productosOrdenados.map((p, index) => 
+      updateDoc(doc(db, 'productos', p.id), { orden: index })
+    );
+    await Promise.all(promises);
+  }, []);
+
   // Helpers para obtener productos por área y categoría
   const getByArea = useCallback((area) => productos.filter(p => p.area === area), [productos]);
   const getActivos = useCallback((area) => productos.filter(p => p.area === area && p.activo !== false), [productos]);
@@ -104,6 +118,7 @@ export const ProductosProvider = ({ children }) => {
     <ProductosContext.Provider value={{
       productos, loadingProductos,
       agregarProducto, editarProducto, toggleActivo, eliminarProducto,
+      reordenarProductos,
       getByArea, getActivos
     }}>
       {children}

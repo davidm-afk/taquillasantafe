@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
 import CartSidebar from '../components/CartSidebar';
 import ProductCard from '../components/ProductCard';
@@ -9,17 +9,113 @@ import ArqueoModal from '../components/ArqueoModal';
 import { useAuth } from '../context/AuthContext';
 import { useProductos } from '../context/ProductosContext';
 import { useCart } from '../context/CartContext';
+import { db } from '../config/firebase';
+import { doc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+
+const BEBIDA_TO_INVENTARIO = {
+  "Coca cola": "Coca Cola Original",
+  "Coca Light": "Coca Cola Light",
+  "Coca Zero": "Coca Cola Zero",
+  "Sprite": "Sprite",
+  "Fanta": "Fanta",
+  "Mundet": "Mundet",
+  "Fresca": "Fresca",
+  "Delaware Punch": "Delaware Punch",
+  "Jugo Valle": "Jugo del Valle",
+  "Fuze Tea": "Fuze Tea",
+  "Topochico": "Topo chico",
+  "Powerade": "Powerade sabores",
+  "Agua": "Agua Ciel 600 ml",
+  "Agua chica": "Agua Ciel 350 ml",
+  "AGUA CIEL 1LT": "Agua Ciel 600 ml",
+  "Agua Ciel 1Lt": "Agua Ciel 600 ml",
+  "Agua de sabor": "Vaso desechable 1Lt",
+  "Jarra agua sabor": "Vaso desechable 1Lt",
+  "Jarra agua natural": "Garrafon 19 lt",
+  "Garrafon Agua Simple": "Garrafon 19 lt",
+  "Garrafon Agua Sabor": "Garrafon 19 lt",
+  "Vaso con hielo": "Vaso desechable 0.5Lt"
+};
+
+const getLocalTodayStr = () => {
+  const today = new Date();
+  const tzOffset = -6; // Central Time CDMX
+  const localTime = new Date(today.getTime() + tzOffset * 3600 * 1000);
+  const yyyy = localTime.getUTCFullYear();
+  const mm = String(localTime.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(localTime.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
+
+const getStockBebida = (nombreBebida, inventarioData) => {
+  if (!inventarioData || Object.keys(inventarioData).length === 0) return null;
+
+  // 1. Mapeo específico
+  const mapped = BEBIDA_TO_INVENTARIO[nombreBebida];
+  if (mapped && inventarioData[mapped] !== undefined) {
+    const item = inventarioData[mapped];
+    return typeof item === 'object' && item !== null ? (item.final ?? item.inicial ?? 0) : Number(item) || 0;
+  }
+
+  // 2. Coincidencia exacta directa
+  if (inventarioData[nombreBebida] !== undefined) {
+    const item = inventarioData[nombreBebida];
+    return typeof item === 'object' && item !== null ? (item.final ?? item.inicial ?? 0) : Number(item) || 0;
+  }
+
+  // 3. Coincidencia case-insensitive
+  const targetLower = (nombreBebida || '').trim().toLowerCase();
+  const matchedKey = Object.keys(inventarioData).find(k => k.toLowerCase() === targetLower);
+  if (matchedKey) {
+    const item = inventarioData[matchedKey];
+    return typeof item === 'object' && item !== null ? (item.final ?? item.inicial ?? 0) : Number(item) || 0;
+  }
+
+  return null;
+};
 
 const PosCafeteria = () => {
-  const [showPayment, setShowPayment] = React.useState(false);
+  const [showPayment, setShowPayment] = useState(false);
   const { addItem } = useCart();
   const { getActivos } = useProductos();
 
   const { user } = useAuth();
-  const [customName, setCustomName] = React.useState('');
-  const [customPrice, setCustomPrice] = React.useState('');
-  const [showReimpresion, setShowReimpresion] = React.useState(false);
-  const [showArqueo, setShowArqueo] = React.useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customPrice, setCustomPrice] = useState('');
+  const [showReimpresion, setShowReimpresion] = useState(false);
+  const [showArqueo, setShowArqueo] = useState(false);
+  const [inventarioProductos, setInventarioProductos] = useState({});
+
+  // Cargar inventario en tiempo real para reflejar stock actual
+  useEffect(() => {
+    const dateStr = getLocalTodayStr();
+    const docRef = doc(db, 'inventario', dateStr);
+
+    const unsub = onSnapshot(docRef, async (docSnap) => {
+      if (docSnap.exists()) {
+        setInventarioProductos(docSnap.data().productos || {});
+      } else {
+        try {
+          const prevQuery = query(
+            collection(db, 'inventario'),
+            where('fecha', '<=', dateStr),
+            orderBy('fecha', 'desc'),
+            limit(1)
+          );
+          const prevSnap = await getDocs(prevQuery);
+          if (!prevSnap.empty) {
+            setInventarioProductos(prevSnap.docs[0].data().productos || {});
+          }
+        } catch (err) {
+          console.error("Error al obtener inventario previo:", err);
+        }
+      }
+    }, (err) => {
+      console.error("Error al suscribir inventario:", err);
+    });
+
+    return () => unsub();
+  }, []);
 
   // Productos en tiempo real desde Firestore
   const allCafeteriaProducts = getActivos('Cafeteria');
@@ -143,9 +239,19 @@ const PosCafeteria = () => {
             gap: '20px',
             marginBottom: '30px'
           }}>
-            {bebidas.map((product, idx) => (
-              <ProductCard key={`beb-${idx}`} product={product} colorClass="text-gradient-blue" />
-            ))}
+            {bebidas.map((product, idx) => {
+              const stock = (product.stock !== undefined && product.stock !== null)
+                ? product.stock
+                : getStockBebida(product.nombre, inventarioProductos);
+              return (
+                <ProductCard 
+                  key={`beb-${idx}`} 
+                  product={product} 
+                  colorClass="text-gradient-blue" 
+                  stock={stock}
+                />
+              );
+            })}
           </div>
  
           <h3 style={{ color: 'var(--text-muted)', marginBottom: '15px' }}>Snacks y Comida</h3>

@@ -3,7 +3,7 @@ import { useCart } from '../context/CartContext';
 import { Plus, Minus, X } from 'lucide-react';
 import { cafeteriaProducts } from '../data/products';
 
-const ProductCard = ({ product, colorClass = "text-gradient-blue" }) => {
+const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null }) => {
   const { cart, addItem, updateQty } = useCart();
   const [showDrinkModal, setShowDrinkModal] = useState(false);
   const [showCustomPriceModal, setShowCustomPriceModal] = useState(false);
@@ -43,8 +43,37 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue" }) => {
       display: 'flex', 
       flexDirection: 'column', 
       justifyContent: 'space-between',
-      gridColumn: isSkySocks ? 'span 2' : 'auto'
+      gridColumn: isSkySocks ? 'span 2' : 'auto',
+      position: 'relative'
     }}>
+      {stock !== null && stock !== undefined && (
+        <div 
+          title={`Inventario disponible: ${stock}`}
+          style={{
+            position: 'absolute',
+            top: '10px',
+            right: '12px',
+            minWidth: '24px',
+            height: '24px',
+            padding: '0 7px',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '0.78rem',
+            fontWeight: 'bold',
+            background: stock > 0 ? 'rgba(59, 130, 246, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+            color: stock > 0 ? 'var(--accent-blue)' : 'var(--accent-danger)',
+            border: `1.5px solid ${stock > 0 ? 'rgba(59, 130, 246, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`,
+            boxShadow: 'var(--shadow-light)',
+            pointerEvents: 'none',
+            zIndex: 2,
+            lineHeight: 1
+          }}
+        >
+          {stock}
+        </div>
+      )}
       <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
         {product.imagen && (
           <img 
