@@ -1,5 +1,5 @@
 import React from 'react';
-import { useCart } from '../context/CartContext';
+import { useCart, claveLinea } from '../context/CartContext';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import TicketResumen from './TicketResumen';
@@ -240,8 +240,8 @@ const CartSidebar = ({ onCheckout, titleColorClass = "text-gradient-blue", enabl
           {cart.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '50px' }}>El carrito está vacío</p>
           ) : (
-            cart.map((item, index) => (
-              <div key={index} style={{ 
+            cart.map((item) => (
+              <div key={claveLinea(item)} style={{ 
                 display: 'flex', 
                 justifyContent: 'space-between', 
                 alignItems: 'center', 
@@ -257,7 +257,7 @@ const CartSidebar = ({ onCheckout, titleColorClass = "text-gradient-blue", enabl
                     <button 
                       className="neu-button" 
                       style={{ padding: '2px 6px', fontSize: '0.75rem', fontWeight: 'bold' }} 
-                      onClick={() => updateQty(item.nombre, -1)}
+                      onClick={() => updateQty(claveLinea(item), -1)}
                     >
                       -
                     </button>
@@ -267,7 +267,7 @@ const CartSidebar = ({ onCheckout, titleColorClass = "text-gradient-blue", enabl
                     <button 
                       className="neu-button" 
                       style={{ padding: '2px 6px', fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--accent-blue)' }} 
-                      onClick={() => updateQty(item.nombre, 1)}
+                      onClick={() => updateQty(claveLinea(item), 1)}
                     >
                       +
                     </button>
@@ -276,7 +276,7 @@ const CartSidebar = ({ onCheckout, titleColorClass = "text-gradient-blue", enabl
                     ${(item.precio * item.qty).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </strong>
                   <button 
-                    onClick={() => removeItem(item.nombre)} 
+                    onClick={() => removeItem(claveLinea(item))} 
                     style={{ 
                       background: 'none', 
                       border: 'none', 

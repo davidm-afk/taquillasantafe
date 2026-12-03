@@ -2,6 +2,10 @@ import React, { createContext, useContext, useState } from 'react';
 
 const CartContext = createContext();
 
+// Una línea del carrito se identifica por nombre Y precio. Antes solo por nombre, y un
+// producto de precio abierto (Locker $50 y luego $80) se cobraba como 2 × $50.
+export const claveLinea = (item) => `${item.nombre}|${Number(item.precio) || 0}`;
+
 export const CartProvider = ({ children }) => {
   const [carts, setCarts] = useState({
     default: { name: 'Principal', items: [] }
@@ -15,11 +19,12 @@ export const CartProvider = ({ children }) => {
     setCarts((prevCarts) => {
       const active = prevCarts[activeCartId] || { name: 'Principal', items: [] };
       const prev = active.items;
-      const existing = prev.find((i) => i.nombre === item.nombre);
+      const clave = claveLinea(item);
+      const existing = prev.find((i) => claveLinea(i) === clave);
       let newItems;
       if (existing) {
         newItems = prev.map((i) =>
-          i.nombre === item.nombre ? { ...i, qty: i.qty + 1 } : i
+          claveLinea(i) === clave ? { ...i, qty: i.qty + 1 } : i
         );
       } else {
         newItems = [...prev, { ...item, qty: 1 }];
@@ -31,10 +36,11 @@ export const CartProvider = ({ children }) => {
     });
   };
 
-  const removeItem = (nombre) => {
+  // removeItem / updateQty reciben la clave de la línea (claveLinea).
+  const removeItem = (clave) => {
     setCarts((prevCarts) => {
       const active = prevCarts[activeCartId] || { name: 'Principal', items: [] };
-      const newItems = active.items.filter((i) => i.nombre !== nombre);
+      const newItems = active.items.filter((i) => claveLinea(i) !== clave);
       return {
         ...prevCarts,
         [activeCartId]: { ...active, items: newItems }
@@ -42,11 +48,11 @@ export const CartProvider = ({ children }) => {
     });
   };
 
-  const updateQty = (nombre, delta) => {
+  const updateQty = (clave, delta) => {
     setCarts((prevCarts) => {
       const active = prevCarts[activeCartId] || { name: 'Principal', items: [] };
       const newItems = active.items.map((i) => {
-        if (i.nombre === nombre) {
+        if (claveLinea(i) === clave) {
           const newQty = Math.max(0, i.qty + delta);
           return { ...i, qty: newQty };
         }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useCart } from '../context/CartContext';
+import { useCart, claveLinea } from '../context/CartContext';
 import { Plus, Minus, X } from 'lucide-react';
 import { cafeteriaProducts } from '../data/products';
 
@@ -9,8 +9,12 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null 
   const [showCustomPriceModal, setShowCustomPriceModal] = useState(false);
   const [customPriceInput, setCustomPriceInput] = useState('');
 
-  const cartItem = cart.find(item => item.nombre === product.nombre);
-  const qty = cartItem ? cartItem.qty : 0;
+  // Precio fijo: la línea del carrito es nombre + precio. Precio abierto: puede haber varias
+  // líneas con distinto precio; la tarjeta solo muestra cuántas hay y siempre deja agregar otra.
+  const cartItem = product.precioAbierto ? null : cart.find(item => claveLinea(item) === claveLinea(product));
+  const qty = product.precioAbierto
+    ? cart.filter(item => item.nombre === product.nombre).reduce((acc, item) => acc + item.qty, 0)
+    : (cartItem ? cartItem.qty : 0);
 
   const handleAddItem = () => {
     if (product.nombre === "Combo Hamburguesa") {
@@ -98,7 +102,7 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null 
             </p>
           )}
           <span className={colorClass} style={{ fontWeight: 'bold', fontSize: '1.2rem' }}>
-            {product.precioAbierto && qty > 0 ? `$${cartItem.precio}` : product.precioAbierto ? 'Precio Abierto' : `$${product.precio}`}
+            {product.precioAbierto ? (qty > 0 ? `Precio Abierto · ${qty} en carrito` : 'Precio Abierto') : `${product.precio}`}
           </span>
           {product.incCalcetas !== undefined && (
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '5px 0' }}>
@@ -126,7 +130,7 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null 
                   className="neu-button"
                   onClick={() => {
                     if (tallaQty > 0) {
-                      updateQty(sizeName, 1);
+                      updateQty(claveLinea({ nombre: sizeName, precio: product.precio }), 1);
                     } else {
                       addItem({ ...product, nombre: sizeName });
                     }
@@ -170,7 +174,7 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null 
           </div>
         ) : (
           <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-            {qty === 0 ? (
+            {qty === 0 || product.precioAbierto ? (
               <button 
                 className="neu-button" 
                 style={{ width: '100%', padding: '10px', color: 'var(--text-main)' }}
@@ -180,11 +184,11 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null 
               </button>
             ) : (
               <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-                <button className="neu-button" style={{ padding: '10px' }} onClick={() => updateQty(product.nombre, -1)}>
+                <button className="neu-button" style={{ padding: '10px' }} onClick={() => updateQty(claveLinea(product), -1)}>
                   <Minus size={16} />
                 </button>
                 <strong style={{ fontSize: '1.2rem' }}>{qty}</strong>
-                <button className="neu-button" style={{ padding: '10px', color: 'var(--accent-blue)' }} onClick={() => updateQty(product.nombre, 1)}>
+                <button className="neu-button" style={{ padding: '10px', color: 'var(--accent-blue)' }} onClick={() => updateQty(claveLinea(product), 1)}>
                   <Plus size={16} />
                 </button>
               </div>
