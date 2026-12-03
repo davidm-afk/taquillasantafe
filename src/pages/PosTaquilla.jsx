@@ -9,6 +9,8 @@ import ArqueoModal from '../components/ArqueoModal';
 import { useAuth } from '../context/AuthContext';
 import { useProductos } from '../context/ProductosContext';
 import { useCart } from '../context/CartContext';
+import ColaWaivers from '../components/ColaWaivers';
+import { useWaiversPendientes } from '../components/useWaiversPendientes';
 
 const PosTaquilla = () => {
   const [showPayment, setShowPayment] = React.useState(false);
@@ -22,6 +24,14 @@ const PosTaquilla = () => {
   const [customSocks, setCustomSocks] = React.useState('0');
   const [showReimpresion, setShowReimpresion] = React.useState(false);
   const [showArqueo, setShowArqueo] = React.useState(false);
+
+  // Clientes que firmaron la responsiva en el kiosco. La venta se hace a nombre de uno de ellos,
+  // o explícitamente "sin cliente registrado".
+  const clientesEnEspera = useWaiversPendientes();
+  const [clienteSelId, setClienteSelId] = React.useState(null);
+  const clienteSel = clientesEnEspera.find(c => c.id === clienteSelId) || null; // si otra caja lo atendió, se deselecciona solo
+  const [ventaSinCliente, setVentaSinCliente] = React.useState(false);
+  const [preguntarSinCliente, setPreguntarSinCliente] = React.useState(false);
 
   // Reloj digital (Hora y Fecha actual)
   const [time, setTime] = React.useState(new Date());
@@ -67,7 +77,17 @@ const PosTaquilla = () => {
   };
 
   const handleCheckout = () => {
+    if (!clienteSel) {
+      setPreguntarSinCliente(true);
+      return;
+    }
+    setVentaSinCliente(false);
     setShowPayment(true);
+  };
+
+  const cerrarCobro = () => {
+    setShowPayment(false);
+    setVentaSinCliente(false);
   };
 
   const handleCustomAdd = (e) => {
@@ -268,9 +288,37 @@ const PosTaquilla = () => {
       </div>
 
       <CartSidebar onCheckout={handleCheckout} titleColorClass="text-gradient-orange" />
+
+      <ColaWaivers
+        clientes={clientesEnEspera}
+        seleccionado={clienteSel}
+        onSeleccionar={(c) => setClienteSelId(c ? c.id : null)}
+        usuario={user?.nombre}
+      />
+
+      {preguntarSinCliente && (
+        <div className="modal-overlay" style={{ zIndex: 2000 }}>
+          <div className="neu-box animate-fade-in" style={{ padding: '28px', maxWidth: '440px', width: '90%', textAlign: 'center' }}>
+            <h3 className="text-gradient-orange" style={{ marginTop: 0 }}>No hay cliente seleccionado</h3>
+            <p style={{ color: 'var(--text-muted)' }}>
+              {clientesEnEspera.length > 0
+                ? 'Elige en la columna de la derecha al cliente que firmó la responsiva, o vende sin cliente registrado.'
+                : 'No hay clientes registrados en espera. Puedes vender sin cliente registrado.'}
+            </p>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button className="neu-button" onClick={() => setPreguntarSinCliente(false)} style={{ flex: 1, padding: '12px' }}>Elegir cliente</button>
+              <button className="neu-button" onClick={() => { setPreguntarSinCliente(false); setVentaSinCliente(true); setShowPayment(true); }}
+                style={{ flex: 1, padding: '12px', color: 'var(--accent-orange)', fontWeight: 'bold' }}>
+                Vender sin cliente registrado
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       
       {showPayment && (
-        <PaymentModal area="Taquilla" onClose={() => setShowPayment(false)} />
+        <PaymentModal area="Taquilla" cliente={ventaSinCliente ? null : clienteSel} sinCliente={ventaSinCliente}
+          onVentaRegistrada={() => setClienteSelId(null)} onClose={cerrarCobro} />
       )}
 
       {showReimpresion && (

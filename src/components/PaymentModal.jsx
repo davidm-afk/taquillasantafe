@@ -3,7 +3,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import TicketImpresion from './TicketImpresion';
 import { db } from '../config/firebase';
-import { collection, addDoc, doc, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
+import { collection, addDoc, doc, query, where, orderBy, limit, getDocs, runTransaction, writeBatch } from 'firebase/firestore';
 import { nombresInsumos, filaInicial, calcularFinal, insumosDeVenta } from '../data/insumos';
 import { useProductos } from '../context/ProductosContext';
 import { esEntrada, calcetasDe, horaSalidaSugerida, timestampDeHora, horaParaTicket } from '../data/entradas';
@@ -61,7 +61,15 @@ const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
   }
 };
 
-const PaymentModal = ({ area, onClose }) => {
+// cliente: registro del waiver (Taquilla) al que se le vende; sinCliente: venta explícita sin
+// cliente registrado. onVentaRegistrada se llama cuando la venta quedó guardada.
+// Hora actual (función aparte: se usa en el manejador del botón, no al dibujar).
+const ahoraMs = () => Date.now();
+
+const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinCliente = false, onVentaRegistrada }) => {
+  // El cliente se fija al abrir el cobro: al guardar la venta sale de la lista en vivo y el
+  // ticket debe seguir mostrando su nombre.
+  const [cliente] = useState(clienteInicial);
   const { cart, total, clearCart } = useCart();
   const { user } = useAuth();
   const { getByArea } = useProductos();
@@ -106,7 +114,7 @@ const PaymentModal = ({ area, onClose }) => {
       alert("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
       return;
     }
-    if (hayEntradas && horaSalida && exitTimestamp !== null && exitTimestamp < Date.now() - 60 * 1000) {
+    if (hayEntradas && horaSalida && exitTimestamp !== null && exitTimestamp < ahoraMs() - 60 * 1000) {
       setErrorHora('Esa hora ya pasó. Revisa la hora de salida (se escribe en formato de 24 horas o con a.m./p.m.).');
       return;
     }
@@ -152,7 +160,7 @@ const PaymentModal = ({ area, onClose }) => {
       pagoTransferencia: transferPaid,
       cart: cart,
       fecha: new Date().toISOString(),
-      timestamp: Date.now()
+      timestamp: ahoraMs()
     };
     // Hora de salida: la que quedó en el campo (sugerida o escrita por el cajero).
     if (area === 'Taquilla') {
@@ -179,7 +187,25 @@ const PaymentModal = ({ area, onClose }) => {
     try {
       // Primero la venta (lo importante). El inventario se descuenta después y, si falla,
       // no bloquea el cobro ni provoca doble descuento al reintentar.
-      await addDoc(collection(db, 'ventas'), ventaData);
+      if (area === 'Taquilla') {
+        ventaData.cliente = cliente
+          ? { waiverId: cliente.id, nombre: cliente.adulto?.nombreCompleto || '', menores: (cliente.menores || []).map(m => m.nombreCompleto) }
+          : null;
+        ventaData.sinWaiver = !cliente;
+      }
+      if (cliente) {
+        // Venta y cliente atendido en un solo paso: el cliente sale de la columna de espera.
+        const ventaRef = doc(collection(db, 'ventas'));
+        const lote = writeBatch(db);
+        lote.set(ventaRef, ventaData);
+        lote.update(doc(db, 'waivers', cliente.id), {
+          estado: 'atendido', ventaId: ventaRef.id, atendidoEn: ahoraMs(), atendidoPor: user?.nombre || '',
+        });
+        await lote.commit();
+      } else {
+        await addDoc(collection(db, 'ventas'), ventaData);
+      }
+      onVentaRegistrada?.();
       updateInventoryForSales(cart, getByArea('Cafeteria'));
       
       // Imprimir el ticket de manera sincrona después de enviar a Firebase
@@ -206,6 +232,13 @@ const PaymentModal = ({ area, onClose }) => {
         {!success ? (
           <>
             <h2 className="text-gradient-blue" style={{ marginTop: 0 }}>Finalizar Cobro</h2>
+            {area === 'Taquilla' && (
+              <div style={{ marginTop: '-8px', marginBottom: '10px', fontWeight: 'bold', color: cliente ? 'var(--accent-orange)' : 'var(--text-muted)' }}>
+                {cliente
+                  ? <>Cliente: {cliente.adulto?.nombreCompleto}{cliente.menores?.length ? ` (+${cliente.menores.length} menor${cliente.menores.length > 1 ? 'es' : ''})` : ''}</>
+                  : (sinCliente ? 'Venta sin cliente registrado' : null)}
+              </div>
+            )}
             <div style={{ fontSize: '2.5rem', fontWeight: 'bold', marginBottom: '20px', color: 'var(--text-main)' }}>
               ${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </div>
@@ -421,6 +454,7 @@ const PaymentModal = ({ area, onClose }) => {
         pagoTarjeta={tarjetaPaid}
         pagoTransferencia={transferPaid}
         horaSalida={exitTimestamp ? horaParaTicket(exitTimestamp) : ''}
+        cliente={cliente?.adulto?.nombreCompleto || ''}
       />
     </div>
   );
