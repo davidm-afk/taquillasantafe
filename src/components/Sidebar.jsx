@@ -26,6 +26,7 @@ const Sidebar = ({ area }) => {
     else if (user?.rol === 'Cafeteria') navigate('/cafeteria');
     else if (user?.rol === 'Admin') navigate('/admin');
     else if (user?.rol === 'Eventos') navigate('/eventos');
+    else if (user?.rol === 'Waiver') navigate('/waiver');
     else navigate('/');
   };
 

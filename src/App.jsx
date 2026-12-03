@@ -11,6 +11,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminInventario from './pages/AdminInventario';
 import Eventos from './pages/Eventos';
 import Inventario from './pages/Inventario';
+import Waiver from './pages/Waiver';
 import ThemeToggle from './components/ThemeToggle';
 import AmbienteBanner from './components/AmbienteBanner';
 
@@ -31,6 +32,7 @@ const AppRoutes = () => {
       <Route path="/admin/inventario" element={<ProtectedRoute allowedRoles={['Admin']}><AdminInventario /></ProtectedRoute>} />
       <Route path="/eventos" element={<ProtectedRoute allowedRoles={['Eventos']}><Eventos /></ProtectedRoute>} />
       <Route path="/inventario" element={<ProtectedRoute allowedRoles={['Taquilla', 'Cafeteria', 'Admin']}><Inventario /></ProtectedRoute>} />
+      <Route path="/waiver" element={<ProtectedRoute allowedRoles={['Waiver', 'Admin']}><Waiver /></ProtectedRoute>} />
     </Routes>
   );
 };

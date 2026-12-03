@@ -25,6 +25,7 @@ const Login = () => {
       else if (user.rol === 'Cafeteria') navigate('/cafeteria');
       else if (user.rol === 'Admin') navigate('/admin');
       else if (user.rol === 'Eventos') navigate('/eventos');
+      else if (user.rol === 'Waiver') navigate('/waiver');
     } else {
       setError('PIN incorrecto o usuario no válido.');
     }
