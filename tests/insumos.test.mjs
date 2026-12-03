@@ -48,3 +48,33 @@ test('entradas del catálogo cuentan como entrada con su duración y calcetas', 
   assert.equal(duracionDe({ nombre: 'STANDARD' }), 120);
   assert.equal(esEntrada({ nombre: 'Locker', categoria: 'Adicionales' }), false);
 });
+
+import { calcularFinal, aplicarSurtido, aplicarConteo, insumosPorAgotarse, filaInicial } from '../src/data/insumos.js';
+
+test('inventario: el final incluye el ajuste y los registros viejos sin ajuste no cambian', () => {
+  assert.equal(calcularFinal({ inicial: 10, entrada: 5, merma: 1, cortesia: 1, venta: 3 }), 10);
+  assert.equal(calcularFinal({ inicial: 10, entrada: 5, merma: 1, cortesia: 1, venta: 3, ajuste: -2 }), 8);
+  assert.equal(filaInicial({ final: 7 }).ajuste, 0);
+});
+
+test('inventario: un surtido suma a la entrada', () => {
+  const f = aplicarSurtido({ inicial: -50, entrada: 0, venta: 3 }, 24);
+  assert.equal(f.entrada, 24);
+  assert.equal(f.final, -29);
+});
+
+test('inventario: un conteo físico deja el final en lo contado sin tocar el inicial', () => {
+  const f = aplicarConteo({ inicial: -2838, venta: 10, ajuste: 0 }, 48);
+  assert.equal(f.final, 48);
+  assert.equal(f.inicial, -2838);
+  assert.equal(f.ajuste, 48 - (-2848));
+  // un segundo conteo el mismo día reemplaza el ajuste anterior
+  const g = aplicarConteo({ ...f, venta: 12 }, 40);
+  assert.equal(g.final, 40);
+});
+
+test('inventario: alertas de stock bajo', () => {
+  const productos = { 'Fanta': { final: 3 }, 'Sprite': { final: 20 }, 'Fresca': { final: -4 } };
+  const r = insumosPorAgotarse(productos, { 'Fanta': 6, 'Sprite': 6, 'Fresca': 1, 'Mundet': 5 });
+  assert.deepEqual(r.map(x => x.nombre), ['Fresca', 'Fanta']);
+});

@@ -3,7 +3,10 @@ import Sidebar from '../components/Sidebar';
 import { db } from '../config/firebase';
 import { doc, getDoc, collection, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
 import { Search, Save, Calendar, ChevronLeft, ChevronRight, AlertCircle, CheckCircle } from 'lucide-react';
-import { INSUMOS, CATEGORIAS_INSUMOS, getCategoriaInsumo, CAMPOS_INVENTARIO, calcularFinal, filaInicial, nombresInsumos } from '../data/insumos';
+import { INSUMOS, CATEGORIAS_INSUMOS, getCategoriaInsumo, CAMPOS_INVENTARIO, calcularFinal, filaInicial, nombresInsumos, filaNormalizada, insumosPorAgotarse } from '../data/insumos';
+import { SurtidoModal, ConteoModal, MinimosModal } from '../components/InventarioAcciones';
+import { useAuth } from '../context/AuthContext';
+import { onSnapshot } from 'firebase/firestore';
 
 const getLocalTodayStr = () => {
   const today = new Date();
@@ -28,6 +31,20 @@ const Inventario = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('Todos');
 
+  // Surtidos, conteo físico y mínimos para alertas de stock bajo
+  const { user } = useAuth();
+  const [accion, setAccion] = useState(null); // 'surtido' | 'conteo' | 'minimos'
+  const [recarga, setRecarga] = useState(0);
+  const [minimos, setMinimos] = useState({});
+  useEffect(() => onSnapshot(doc(db, 'configuracion', 'inventario'),
+    (snap) => setMinimos(snap.exists() ? (snap.data().minimos || {}) : {}),
+    (err) => console.error('Error al leer mínimos:', err)), []);
+  const terminarAccion = (mensaje) => {
+    setAccion(null);
+    setRecarga(r => r + 1);
+    setTimeout(() => setSuccessMsg(mensaje), 600);
+  };
+
   // Load inventory for selected date
   useEffect(() => {
     const fetchInventory = async () => {
@@ -42,18 +59,7 @@ const Inventario = () => {
           const data = docSnap.data().productos || {};
           const merged = {};
           nombresInsumos(data).forEach(p => {
-            if (data[p]) {
-              merged[p] = {
-                inicial: data[p].inicial !== undefined ? parseInt(data[p].inicial) || 0 : 0,
-                entrada: data[p].entrada !== undefined ? parseInt(data[p].entrada) || 0 : 0,
-                merma: data[p].merma !== undefined ? parseInt(data[p].merma) || 0 : 0,
-                cortesia: data[p].cortesia !== undefined ? parseInt(data[p].cortesia) || 0 : 0,
-                venta: data[p].venta !== undefined ? parseInt(data[p].venta) || 0 : 0,
-                final: data[p].final !== undefined ? parseInt(data[p].final) || 0 : 0
-              };
-            } else {
-              merged[p] = { inicial: 0, entrada: 0, merma: 0, cortesia: 0, venta: 0, final: 0 };
-            }
+            merged[p] = filaNormalizada(data[p]);
           });
           setProductos(merged);
           setLoadedProducts(JSON.parse(JSON.stringify(merged)));
@@ -88,7 +94,7 @@ const Inventario = () => {
     };
 
     fetchInventory();
-  }, [selectedDate]);
+  }, [selectedDate, recarga]);
 
   // Guardar: dentro de una transacción se leen los valores ACTUALES de la base y solo se
   // sobrescriben los campos que el usuario editó en pantalla. Antes se guardaba la tabla
@@ -140,14 +146,8 @@ const Inventario = () => {
         [field]: cleanValue
       };
       
-      // Calcular Final usando valores numéricos
-      const inicial = parseInt(updatedProd.inicial) || 0;
-      const entrada = parseInt(updatedProd.entrada) || 0;
-      const merma = parseInt(updatedProd.merma) || 0;
-      const cortesia = parseInt(updatedProd.cortesia) || 0;
-      const venta = parseInt(updatedProd.venta) || 0;
-      
-      updatedProd.final = inicial + entrada - merma - cortesia - venta;
+      // Final con la misma fórmula que el resto del sistema (incluye el ajuste de conteo)
+      updatedProd.final = calcularFinal(updatedProd);
       return {
         ...prev,
         [productName]: updatedProd
@@ -376,6 +376,24 @@ const Inventario = () => {
             />
           </div>
         </div>
+
+        {/* Surtidos, conteo físico, mínimos y alertas de stock bajo */}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', alignItems: 'center' }}>
+          <button className="neu-button" disabled={hasUnsavedChanges || loading} onClick={() => setAccion('surtido')} title={hasUnsavedChanges ? 'Guarda primero los cambios de la tabla' : 'Mercancía que llegó'} style={{ padding: '10px 16px', fontWeight: 'bold', color: 'var(--accent-success)' }}>📥 Registrar surtido</button>
+          <button className="neu-button" disabled={hasUnsavedChanges || loading} onClick={() => setAccion('conteo')} title={hasUnsavedChanges ? 'Guarda primero los cambios de la tabla' : 'Lo que hay físicamente'} style={{ padding: '10px 16px', fontWeight: 'bold', color: 'var(--accent-blue)' }}>📋 Conteo físico</button>
+          <button className="neu-button" onClick={() => setAccion('minimos')} style={{ padding: '10px 16px' }}>⚙️ Mínimos</button>
+          {(() => {
+            const bajos = insumosPorAgotarse(productos, minimos);
+            return bajos.length > 0 ? (
+              <span style={{ color: 'var(--accent-danger)', fontWeight: 'bold', fontSize: '0.9rem' }}>
+                ⚠️ Por agotarse: {bajos.map(b => `${b.nombre} (${b.final})`).join(', ')}
+              </span>
+            ) : null;
+          })()}
+        </div>
+        {accion === 'surtido' && <SurtidoModal fecha={selectedDate} usuario={user?.nombre} onClose={() => setAccion(null)} onDone={terminarAccion} />}
+        {accion === 'conteo' && <ConteoModal fecha={selectedDate} usuario={user?.nombre} productos={productos} onClose={() => setAccion(null)} onDone={terminarAccion} />}
+        {accion === 'minimos' && <MinimosModal minimos={minimos} onClose={() => setAccion(null)} onDone={terminarAccion} />}
 
         {/* Feedback Messages */}
         {error && (

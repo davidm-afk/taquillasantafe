@@ -66,17 +66,52 @@ export const getCategoriaInsumo = (nombre) => {
 };
 
 // Campos que captura el usuario; "final" siempre se calcula.
-export const CAMPOS_INVENTARIO = ['inicial', 'entrada', 'merma', 'cortesia', 'venta'];
+// "ajuste" (±) es la corrección de un conteo físico: lleva el final al número contado sin
+// tocar el inicial. Registros viejos sin ajuste cuentan como 0.
+export const CAMPOS_INVENTARIO = ['inicial', 'entrada', 'merma', 'cortesia', 'venta', 'ajuste'];
 
 export const calcularFinal = (fila) =>
   (parseInt(fila.inicial) || 0) + (parseInt(fila.entrada) || 0) -
-  (parseInt(fila.merma) || 0) - (parseInt(fila.cortesia) || 0) - (parseInt(fila.venta) || 0);
+  (parseInt(fila.merma) || 0) - (parseInt(fila.cortesia) || 0) - (parseInt(fila.venta) || 0) +
+  (parseInt(fila.ajuste) || 0);
 
 // Fila de un día nuevo: el inicial es el final del día anterior.
 export const filaInicial = (filaAnterior) => {
   const prevFinal = filaAnterior && filaAnterior.final !== undefined ? parseInt(filaAnterior.final) || 0 : 0;
-  return { inicial: prevFinal, entrada: 0, merma: 0, cortesia: 0, venta: 0, final: prevFinal };
+  return { inicial: prevFinal, entrada: 0, merma: 0, cortesia: 0, venta: 0, ajuste: 0, final: prevFinal };
 };
+
+// Fila normalizada (todos los campos numéricos) a partir de lo guardado.
+export const filaNormalizada = (fila = {}) => {
+  const f = {};
+  CAMPOS_INVENTARIO.forEach(c => { f[c] = parseInt(fila[c]) || 0; });
+  f.final = calcularFinal(f);
+  return f;
+};
+
+// Surtido: suma una entrada de mercancía a la fila.
+export const aplicarSurtido = (fila, cantidad) => {
+  const f = filaNormalizada(fila);
+  f.entrada += parseInt(cantidad) || 0;
+  f.final = calcularFinal(f);
+  return f;
+};
+
+// Conteo físico: ajusta la fila para que el final sea lo contado.
+export const aplicarConteo = (fila, contado) => {
+  const f = filaNormalizada(fila);
+  const sinAjuste = f.final - f.ajuste;
+  f.ajuste = (parseInt(contado) || 0) - sinAjuste;
+  f.final = calcularFinal(f);
+  return f;
+};
+
+// Insumos por agotarse: final menor o igual a su mínimo configurado.
+export const insumosPorAgotarse = (productos = {}, minimos = {}) =>
+  Object.entries(minimos)
+    .filter(([nombre, minimo]) => (parseInt(minimo) || 0) > 0 && productos[nombre] && (parseInt(productos[nombre].final) || 0) <= parseInt(minimo))
+    .map(([nombre, minimo]) => ({ nombre, final: parseInt(productos[nombre].final) || 0, minimo: parseInt(minimo) }))
+    .sort((a, b) => (a.final - a.minimo) - (b.final - b.minimo));
 
 // Nombres a mostrar/guardar: la lista oficial + cualquier otro que ya exista en la base,
 // para que guardar nunca borre filas que la lista no conozca.
