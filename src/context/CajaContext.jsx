@@ -17,9 +17,16 @@ export const CajaProvider = ({ children }) => {
     Eventos: null,
   });
 
+  // Día actual; se revisa cada minuto para que, si la app queda abierta pasada la
+  // medianoche, las cajas mostradas sean las del día nuevo y no las de ayer.
+  const [today, setToday] = useState(getTodayStr);
+  useEffect(() => {
+    const timer = setInterval(() => setToday(getTodayStr()), 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Escucha en tiempo real las 3 cajas del día de hoy
   useEffect(() => {
-    const today = getTodayStr();
     const roles = ['Taquilla', 'Cafeteria', 'Eventos'];
 
     const unsubs = roles.map((rol) => {
@@ -33,7 +40,7 @@ export const CajaProvider = ({ children }) => {
     });
 
     return () => unsubs.forEach((u) => u());
-  }, []);
+  }, [today]);
 
   const abrirCaja = useCallback(async (rol) => {
     const today = getTodayStr();

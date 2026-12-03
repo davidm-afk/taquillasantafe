@@ -305,7 +305,7 @@ const AdminDashboard = () => {
             }
           });
           const total = ef + amex + visa + mastercard + tarjeta + trans + clip;
-          const totalesObj = { ef, deb: tarjeta + amex + visa + mastercard, cred: 0, trans, clip, totalGeneral: total };
+          const totalesObj = { ef, deb: tarjeta + amex + visa + mastercard, cred: 0, trans, clip, amex, visa, mastercard, tarjetaSinTipo: tarjeta, totalGeneral: total };
 
           return (
             <div key={areaName} className="neu-box" style={{ padding: '20px', flex: '1', minWidth: '250px', position: 'relative' }}>
@@ -346,9 +346,20 @@ const AdminDashboard = () => {
                 <div style={{ textAlign: 'right', fontSize: '1rem', fontWeight: 'bold' }}>${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
               </div>
               
-              {isAbierta ? (
-                <button 
-                  className="neu-button" 
+              {date !== todayStr ? (
+                // El estado de las cajas siempre es el de HOY; los montos son de la fecha elegida.
+                // Cerrar con otra fecha elegida cerraba la caja de hoy con montos de otro día.
+                <button
+                  className="neu-button"
+                  style={{ width: '100%', marginTop: '15px', color: 'var(--text-muted)', fontSize: '0.85rem' }}
+                  onClick={() => setDate(todayStr)}
+                  title="El cierre de caja solo se hace con la fecha de hoy"
+                >
+                  Montos del {date.split('-').reverse().join('/')} · Ir a hoy para cerrar
+                </button>
+              ) : isAbierta ? (
+                <button
+                  className="neu-button"
                   style={{ width: '100%', marginTop: '15px', color: 'var(--accent-danger)' }}
                   onClick={() => setClosingCaja({ area: areaName, totales: totalesObj, ventas: ventasArea })}
                 >
@@ -626,13 +637,29 @@ const AdminDashboard = () => {
 };
 
 // Componente Modal de Edición de Ventas
+// Las ventas guardan el método como "Tarjeta (VISA)", "Mixto", "Link de pago/CLIP" o, en
+// ventas viejas, "Debito"/"Credito". El selector solo tiene opciones genéricas, así que se
+// normaliza; antes "Tarjeta (VISA)" no coincidía con ninguna opción, el selector mostraba
+// "Efectivo" y al guardar el pago con tarjeta quedaba en $0.
+const normalizarMetodo = (metodo = '') => {
+  const m = metodo.toLowerCase();
+  if (m.startsWith('tarjeta') || m === 'debito' || m === 'credito') return 'Tarjeta';
+  if (m === 'mixto') return 'Mixto';
+  if (m.includes('clip') || m.includes('link')) return 'Link de pago/CLIP';
+  if (m === 'transferencia') return 'Transferencia';
+  return 'Efectivo';
+};
+const marcaDeVenta = (venta) =>
+  venta.tipoTarjeta || ((venta.metodoPago || '').match(/\((AMEX|VISA|MASTERCARD)\)/i)?.[1] || '').toUpperCase();
+
 const EditVentaModal = ({ venta, onClose }) => {
+  const metodoInicial = normalizarMetodo(venta.metodoPago);
   const [cajero, setCajero] = useState(venta.cajero || '');
   const [totalVal, setTotalVal] = useState(venta.total || '');
-  const [metodoPago, setMetodoPago] = useState(venta.metodoPago || 'Efectivo');
-  const [tipoTarjeta, setTipoTarjeta] = useState(venta.tipoTarjeta || '');
-  const [pagoEfectivo, setPagoEfectivo] = useState(venta.pagoEfectivo !== undefined ? venta.pagoEfectivo : (venta.metodoPago === 'Efectivo' ? venta.total : 0));
-  const [pagoTarjeta, setPagoTarjeta] = useState(venta.pagoTarjeta !== undefined ? venta.pagoTarjeta : (venta.metodoPago === 'Tarjeta' ? venta.total : 0));
+  const [metodoPago, setMetodoPago] = useState(metodoInicial);
+  const [tipoTarjeta, setTipoTarjeta] = useState(marcaDeVenta(venta));
+  const [pagoEfectivo, setPagoEfectivo] = useState(venta.pagoEfectivo !== undefined ? venta.pagoEfectivo : (metodoInicial === 'Efectivo' ? venta.total : 0));
+  const [pagoTarjeta, setPagoTarjeta] = useState(venta.pagoTarjeta !== undefined ? venta.pagoTarjeta : (metodoInicial === 'Tarjeta' ? venta.total : 0));
   const [detalle, setDetalle] = useState(venta.entradas || venta.productos || '');
   const [exitHour, setExitHour] = useState(venta.exitHour !== null && venta.exitHour !== undefined ? venta.exitHour : '');
   const [exitMinute, setExitMinute] = useState(venta.exitMinute !== null && venta.exitMinute !== undefined ? venta.exitMinute : '');
@@ -655,6 +682,7 @@ const EditVentaModal = ({ venta, onClose }) => {
         updateData.pagoEfectivo = parseFloat(pagoEfectivo) || 0;
         updateData.pagoTarjeta = cardAmount;
         updateData.pagoTransferencia = 0;
+        updateData.pagoClip = 0;
         updateData.total = updateData.pagoEfectivo + cardAmount;
       } else if (metodoPago === 'Efectivo') {
         updateData.pagoEfectivo = updateData.total;
@@ -696,7 +724,8 @@ const EditVentaModal = ({ venta, onClose }) => {
         updateData.pagoAmex = tipoTarjeta === 'AMEX' ? cardAmount : 0;
         updateData.pagoVisa = tipoTarjeta === 'VISA' ? cardAmount : 0;
         updateData.pagoMastercard = tipoTarjeta === 'MASTERCARD' ? cardAmount : 0;
-        if (tipoTarjeta) {
+        // Un pago mixto se queda como "Mixto" (antes se renombraba a "Tarjeta (X)").
+        if (metodoPago === 'Tarjeta' && tipoTarjeta) {
           updateData.metodoPago = `Tarjeta (${tipoTarjeta})`;
         }
       }
@@ -704,7 +733,9 @@ const EditVentaModal = ({ venta, onClose }) => {
       if (venta.area === 'Taquilla') {
         updateData.entradas = detalle;
         if (exitHour !== '' && exitMinute !== '') {
-          const exitDate = new Date();
+          // La hora de salida es del día de la venta, no de hoy (editar una venta de ayer
+          // la volvía "invitado activo" hoy).
+          const exitDate = venta.timestamp ? new Date(venta.timestamp) : new Date();
           exitDate.setHours(parseInt(exitHour, 10), parseInt(exitMinute, 10), 0, 0);
           updateData.exitHour = parseInt(exitHour, 10);
           updateData.exitMinute = parseInt(exitMinute, 10);
