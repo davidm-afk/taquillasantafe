@@ -2,6 +2,7 @@ import React from 'react';
 import { LogOut, Home, Sun, Moon, Package } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { VERSION_LABEL } from '../config/version';
 
 const Sidebar = ({ area }) => {
   const { user, logout } = useAuth();
@@ -90,6 +91,7 @@ const Sidebar = ({ area }) => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+        <span className="version-label">{VERSION_LABEL}</span>
         <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>{user?.nombre}</span>
         <button 
           className="neu-button" 

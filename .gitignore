@@ -24,3 +24,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Respaldos de Firestore (contienen datos personales de clientes)
+respaldos

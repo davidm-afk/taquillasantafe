@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usuariosPermitidos } from '../data/users';
 import { Eye, EyeOff } from 'lucide-react';
+import { VERSION_LABEL } from '../config/version';
 
 const Login = () => {
   const [nombre, setNombre] = useState('');
@@ -100,6 +101,7 @@ const Login = () => {
             ENTRAR AL SISTEMA
           </button>
         </form>
+        <p className="version-label" style={{ marginTop: '1rem', marginBottom: 0 }}>{VERSION_LABEL}</p>
       </div>
     </div>
   );

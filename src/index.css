@@ -132,8 +132,38 @@ body {
   z-index: 1000;
 }
 
+/* --- FRANJA DE AMBIENTE DE PRUEBAS (solo existe en pruebas) --- */
+.ambiente-banner {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  pointer-events: none;
+  padding: 3px 14px;
+  border-radius: 0 0 8px 8px;
+  background: #d97706;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.version-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  opacity: 0.8;
+  text-align: center;
+}
+
 /* --- ESTILOS PARA IMPRESIÓN --- */
 @media print {
+  .ambiente-banner {
+    display: none !important;
+  }
+
   /* Impresión de Ticket Térmico */
   body.print-ticket > :not(#ticketImpresion) {
     display: none !important;

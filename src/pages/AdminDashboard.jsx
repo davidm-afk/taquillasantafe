@@ -7,6 +7,7 @@ import { db } from '../config/firebase';
 import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import GuestList from '../components/GuestList';
 import CerrarCajaModal from '../components/CerrarCajaModal';
+import { VERSION_LABEL } from '../config/version';
 
 const AdminDashboard = () => {
   const { logout } = useAuth();
@@ -249,7 +250,7 @@ const AdminDashboard = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
           <h1 className="text-gradient-blue" style={{ margin: 0, fontSize: '2rem' }}>Resumen de ventas</h1>
-          <p style={{ margin: 0, color: 'var(--text-muted)' }}>Panel Administrativo</p>
+          <p style={{ margin: 0, color: 'var(--text-muted)' }}>Panel Administrativo <span className="version-label">· {VERSION_LABEL}</span></p>
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <button

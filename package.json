@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder --win"
+    "electron:build": "vite build && electron-builder --win",
+    "respaldo": "node scripts/respaldo-firestore.mjs",
+    "copiar-a-pruebas": "node scripts/copiar-a-pruebas.mjs"
   },
   "build": {
     "appId": "com.skyzone.pos",

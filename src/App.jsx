@@ -12,6 +12,7 @@ import AdminInventario from './pages/AdminInventario';
 import Eventos from './pages/Eventos';
 import Inventario from './pages/Inventario';
 import ThemeToggle from './components/ThemeToggle';
+import AmbienteBanner from './components/AmbienteBanner';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user } = useAuth();
@@ -41,6 +42,7 @@ const App = () => {
         <ProductosProvider>
           <CartProvider>
             <Router>
+              <AmbienteBanner />
               <AppRoutes />
               <ThemeToggle />
             </Router>
