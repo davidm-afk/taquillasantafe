@@ -8,6 +8,15 @@ import { useAuth } from '../context/AuthContext';
 import { db } from '../config/firebase';
 import { collection, addDoc, onSnapshot, query, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 
+// Escapa texto antes de meterlo en el HTML de los recibos que se abren en otra ventana.
+// Sin esto, un nombre de cliente con código (<script>, <img onerror>) se ejecutaba al imprimir.
+const escaparHtml = (valor) => String(valor ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const escaparTextos = (obj) => Object.fromEntries(
+  Object.entries(obj || {}).map(([k, v]) => [k, typeof v === 'string' ? escaparHtml(v) : v])
+);
+
 // Auxiliar: Analizar cadenas de fecha en ambos formatos (dd/mm/yyyy o yyyy-mm-dd o ISO)
 const parseDateString = (fechaStr) => {
   if (!fechaStr) return null;
@@ -3753,7 +3762,7 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
 
       <div class="meta">
         <div class="meta-row">
-          <span>FOLIO: <strong>${folio}</strong></span>
+          <span>FOLIO: <strong>${escaparHtml(folio)}</strong></span>
           <span>CAJA: <strong>EVENTOS</strong></span>
         </div>
         <div class="meta-row">
@@ -3761,7 +3770,7 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
           <span>HORA: <strong>${hh}:${min}:${ss}</strong></span>
         </div>
         <div class="meta-row">
-          <span>Cajero: <strong>${(user?.nombre || 'Administración').toUpperCase()}</strong></span>
+          <span>Cajero: <strong>${escaparHtml((user?.nombre || 'Administración').toUpperCase())}</strong></span>
         </div>
       </div>
     `;
@@ -3790,7 +3799,9 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
   `;
 
   // Imprimir Ticket Individual de Abono
-  const imprimirTicketAbono = (ab) => {
+  const imprimirTicketAbono = (abOriginal) => {
+    const ab = escaparTextos(abOriginal);
+    const rv = escaparTextos(reservacion);
     const hoy = new Date();
     const fechaEvento = formatFechaTicket(reservacion.fecha);
     const iva = totalEvento - (totalEvento / 1.16);
@@ -3812,25 +3823,25 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
     <div class="section-title">DATOS DEL EVENTO</div>
     <div class="row">
       <span class="lbl">Cliente:</span>
-      <span class="val">${reservacion.cliente || '---'}</span>
+      <span class="val">${rv.cliente || '---'}</span>
     </div>
     <div class="row">
       <span class="lbl">Paquete:</span>
-      <span class="val">${reservacion.paquete || '---'}</span>
+      <span class="val">${rv.paquete || '---'}</span>
     </div>
     <div class="row">
       <span class="lbl">Fecha Evento:</span>
       <span class="val">${fechaEvento}</span>
     </div>
-    ${reservacion.horaInicio ? `
+    ${rv.horaInicio ? `
     <div class="row">
       <span class="lbl">Horario:</span>
-      <span class="val">${reservacion.horaInicio}${reservacion.horaFin ? ' - ' + reservacion.horaFin : ''}</span>
+      <span class="val">${rv.horaInicio}${rv.horaFin ? ' - ' + rv.horaFin : ''}</span>
     </div>` : ''}
-    ${reservacion.telefono ? `
+    ${rv.telefono ? `
     <div class="row">
       <span class="lbl">Teléfono:</span>
-      <span class="val">${reservacion.telefono}</span>
+      <span class="val">${rv.telefono}</span>
     </div>` : ''}
 
     <div class="divider-dashed"></div>
@@ -3897,6 +3908,7 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
 
   // Imprimir Recibo Total del Evento (Estado de Cuenta General con todos los abonos)
   const imprimirReciboTotalEvento = () => {
+    const rv = escaparTextos(reservacion);
     const hoy = new Date();
     const fechaEvento = formatFechaTicket(reservacion.fecha);
     const iva = totalEvento - (totalEvento / 1.16);
@@ -3908,7 +3920,7 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Recibo Total Evento - ${reservacion.cliente || 'SkyZone'}</title>
+  <title>Recibo Total Evento - ${rv.cliente || 'SkyZone'}</title>
   <style>${getCommonTicketStyles()}</style>
 </head>
 <body>
@@ -3920,35 +3932,35 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
     <div class="section-title">DATOS DEL EVENTO</div>
     <div class="row">
       <span class="lbl">Cliente:</span>
-      <span class="val">${reservacion.cliente || '---'}</span>
+      <span class="val">${rv.cliente || '---'}</span>
     </div>
-    ${reservacion.telefono ? `
+    ${rv.telefono ? `
     <div class="row">
       <span class="lbl">Teléfono:</span>
-      <span class="val">${reservacion.telefono}</span>
+      <span class="val">${rv.telefono}</span>
     </div>` : ''}
     <div class="row">
       <span class="lbl">Paquete:</span>
-      <span class="val">${reservacion.paquete || '---'}</span>
+      <span class="val">${rv.paquete || '---'}</span>
     </div>
     <div class="row">
       <span class="lbl">Fecha Evento:</span>
       <span class="val">${fechaEvento}</span>
     </div>
-    ${reservacion.horaInicio ? `
+    ${rv.horaInicio ? `
     <div class="row">
       <span class="lbl">Horario:</span>
-      <span class="val">${reservacion.horaInicio}${reservacion.horaFin ? ' - ' + reservacion.horaFin : ''}</span>
+      <span class="val">${rv.horaInicio}${rv.horaFin ? ' - ' + rv.horaFin : ''}</span>
     </div>` : ''}
-    ${reservacion.espacio && reservacion.espacio !== 'Sin definir' ? `
+    ${rv.espacio && reservacion.espacio !== 'Sin definir' ? `
     <div class="row">
       <span class="lbl">Espacio:</span>
-      <span class="val">${reservacion.espacio}</span>
+      <span class="val">${rv.espacio}</span>
     </div>` : ''}
-    ${reservacion.numSaltadores || reservacion.numInvitados ? `
+    ${rv.numSaltadores || reservacion.numInvitados ? `
     <div class="row">
       <span class="lbl">Invitados:</span>
-      <span class="val">${reservacion.numSaltadores || reservacion.numInvitados}</span>
+      <span class="val">${rv.numSaltadores || reservacion.numInvitados}</span>
     </div>` : ''}
 
     <div class="divider-dashed"></div>
@@ -3983,7 +3995,7 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
           </tr>
         </thead>
         <tbody>
-          ${abonos.map(ab => `
+          ${abonos.map(escaparTextos).map(ab => `
             <tr>
               <td>${ab.fecha}</td>
               <td style="text-transform: uppercase;">${ab.tipoTarjeta ? `TARJETA ${ab.tipoTarjeta}` : (ab.metodoPago || '---')}</td>
