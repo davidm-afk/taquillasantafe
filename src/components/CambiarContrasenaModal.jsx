@@ -1,4 +1,4 @@
-// Cada persona cambia su propia contraseña (pide la actual).
+// Cambiar la contraseña de la sesión actual (pide la actual). La usa Admin para la suya.
 import { useState } from 'react';
 import { cambiarMiContrasena } from '../utils/usuarios';
 import { mensajeErrorAuth, validarContrasena } from '../data/usuarios';

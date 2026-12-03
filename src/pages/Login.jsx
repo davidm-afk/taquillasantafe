@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { rutaDeRol } from '../data/usuarios';
+import { rutaDeRol, USUARIOS } from '../data/usuarios';
 import { Eye, EyeOff } from 'lucide-react';
 import { VERSION_LABEL } from '../config/version';
 
@@ -21,8 +21,12 @@ const Login = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    if (!usuario.trim() || !contrasena) {
-      setError('Escribe tu usuario y tu contraseña.');
+    if (!usuario) {
+      setError('Por favor selecciona tu usuario.');
+      return;
+    }
+    if (!contrasena) {
+      setError('Escribe la contraseña.');
       return;
     }
     setEntrando(true);
@@ -50,17 +54,17 @@ const Login = () => {
         <form onSubmit={handleLogin}>
           <div style={{ textAlign: 'left', marginBottom: '1.5rem' }}>
             <label htmlFor="login-usuario" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.85rem' }}>USUARIO</label>
-            <input
+            <select
               id="login-usuario"
               className="neu-input"
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
-              placeholder="Tu usuario"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              autoFocus
-            />
+            >
+              <option value="" disabled>Selecciona tu usuario</option>
+              {USUARIOS.map(u => (
+                <option key={u.usuario} value={u.usuario}>{u.nombre} ({u.rol})</option>
+              ))}
+            </select>
           </div>
 
           <div style={{ textAlign: 'left', marginBottom: '1.5rem' }}>
@@ -111,10 +115,7 @@ const Login = () => {
             {entrando || (cargando && !mensaje) ? 'ENTRANDO...' : 'ENTRAR AL SISTEMA'}
           </button>
         </form>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: '1rem', marginBottom: 0 }}>
-          ¿Olvidaste tu contraseña? Pide a Administración que te asigne una nueva.
-        </p>
-        <p className="version-label" style={{ marginTop: '0.5rem', marginBottom: 0 }}>{VERSION_LABEL}</p>
+        <p className="version-label" style={{ marginTop: '1rem', marginBottom: 0 }}>{VERSION_LABEL}</p>
       </div>
     </div>
   );

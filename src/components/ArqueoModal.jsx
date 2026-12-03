@@ -30,11 +30,6 @@ const TicketArqueo = ({ data, area }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span>CAJERO:</span><span style={{ textTransform: 'uppercase', fontWeight: 'bold' }}>{data.cajero || 'Desconocido'}</span>
         </div>
-        {data.autorizo && (
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>AUTORIZÓ:</span><span style={{ textTransform: 'uppercase' }}>{data.autorizo}</span>
-          </div>
-        )}
       </div>
       <div style={{ borderBottom: '1px dashed #000', margin: '6px 0' }} />
 
@@ -141,9 +136,7 @@ const TicketArqueo = ({ data, area }) => {
 const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
   const [step, setStep] = useState('password'); // 'password' | 'arqueo'
   const [password, setPassword] = useState('');
-  const [adminUsuario, setAdminUsuario] = useState('');
   const [verificando, setVerificando] = useState(false);
-  const [autorizo, setAutorizo] = useState(null);
   const [passError, setPassError] = useState('');
 
   const [loadingTotales, setLoadingTotales] = useState(false);
@@ -198,18 +191,19 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
     }
   };
 
-  // Un Admin autoriza con SU usuario y contraseña (queda en el ticket quién autorizó).
+  // La contraseña de Admin ya no está en el código: se verifica con Firebase (necesita internet).
   const handleVerificarPassword = async (e) => {
     e.preventDefault();
     setVerificando(true);
     setPassError('');
     try {
-      const admin = await verificarAdmin(adminUsuario, password);
-      setAutorizo(admin);
+      await verificarAdmin(password);
       setStep('arqueo');
       cargarTotales();
     } catch (err) {
-      setPassError(mensajeErrorAuth(err.code));
+      setPassError(err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password'
+        ? 'Contraseña de administrador incorrecta.'
+        : mensajeErrorAuth(err.code));
       setPassword('');
     } finally {
       setVerificando(false);
@@ -239,7 +233,6 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
   const handleImprimir = () => {
     const data = {
       cajero: cajeroNombre,
-      autorizo: autorizo?.nombre || '',
       efectivoRegistrado,
       efectivoReal: efReal !== null ? efReal : 0,
       difEfectivo,
@@ -282,33 +275,21 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0 0 24px 0', lineHeight: 1.4 }}>
               Esta función requiere autorización de la administración.<br />
-              Un administrador debe escribir su usuario y contraseña.
+              Ingresa la contraseña de administrador para continuar.
             </p>
             <form onSubmit={handleVerificarPassword} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ textAlign: 'left' }}>
                 <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 'bold', display: 'block', marginBottom: '6px' }}>
-                  👤 USUARIO ADMIN
-                </label>
-                <input
-                  className="neu-input"
-                  placeholder="Usuario de administración"
-                  value={adminUsuario}
-                  onChange={(e) => setAdminUsuario(e.target.value)}
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  autoFocus
-                  required
-                />
-                <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 'bold', display: 'block', margin: '12px 0 6px 0' }}>
-                  🔑 CONTRASEÑA
+                  🔑 CONTRASEÑA ADMIN
                 </label>
                 <input
                   type="password"
                   className="neu-input"
-                  placeholder="Contraseña"
+                  placeholder="Ingresa la contraseña de admin"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="off"
+                  autoFocus
                   required
                 />
               </div>

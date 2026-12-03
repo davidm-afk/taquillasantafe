@@ -11,7 +11,7 @@ import { VERSION_LABEL } from '../config/version';
 import { buscarAbonoDeVenta, eliminarVentaDeAbono, folioDeVenta } from '../utils/abonos';
 
 const AdminDashboard = () => {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const { cajasData, abrirCaja } = useCaja();
   const navigate = useNavigate();
 
@@ -264,7 +264,7 @@ const AdminDashboard = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div>
           <h1 className="text-gradient-blue" style={{ margin: 0, fontSize: '2rem' }}>Resumen de ventas</h1>
-          <p style={{ margin: 0, color: 'var(--text-muted)' }}>Panel Administrativo · {user?.nombre} <span className="version-label">· {VERSION_LABEL}</span></p>
+          <p style={{ margin: 0, color: 'var(--text-muted)' }}>Panel Administrativo <span className="version-label">· {VERSION_LABEL}</span></p>
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <button
@@ -283,10 +283,10 @@ const AdminDashboard = () => {
           </button>
           <button
             className="neu-button"
-            onClick={() => navigate('/admin/usuarios')}
+            onClick={() => navigate('/admin/contrasenas')}
             style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-orange)' }}
           >
-            👥 Usuarios
+            🔑 Contraseñas
           </button>
           <button
             className="neu-button"

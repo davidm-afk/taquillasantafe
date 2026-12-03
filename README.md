@@ -29,7 +29,7 @@ npm run build
 npm run respaldo                       # respalda producción a /respaldos (solo lee; fuera de git)
 npm run copiar-a-pruebas               # copia el último respaldo a pruebas (anonimiza clientes)
 npm run congelar-precios               # revisa qué eventos no tienen precio congelado (no escribe)
-npm run crear-usuario                  # da de alta a una persona (el primer Admin de cada base)
+npm run crear-usuarios                 # crea las cuentas de los 5 usuarios en una base nueva
 npm run actualizar-waivers             # pone al día responsivas viejas (búsqueda, firma aparte)
 ```
 
@@ -40,16 +40,15 @@ Los respaldos tienen datos personales: guardarlos en un lugar seguro.
 
 ## Usuarios y seguridad
 
-- Cada persona entra con **su propio usuario y contraseña** (Firebase Authentication, proveedor
-  Correo/contraseña). Las contraseñas no están en el código ni en la base.
-- El perfil de cada quien está en `usuarios/{uid}` (nombre, rol, activo) y `alias/{usuario}` dice
-  a qué cuenta corresponde cada usuario. Admin los administra en **Admin › Usuarios**.
-- Roles: `Admin`, `Taquilla`, `Cafeteria`, `Eventos` y `Waiver` (kiosco de responsiva).
-- Las ventas guardan `cajero` y `cajeroUid`; las cajas, quién las abrió y cerró; el arqueo, qué
-  Admin lo autorizó.
-- Cambiar la contraseña de otra persona: Firebase solo lo permite desde un servidor de pago, así que
-  la app crea una cuenta nueva para el mismo usuario y desactiva la anterior (`reemplazadoPor`).
-  Para el personal es transparente. Cada quien puede cambiar la suya con el botón de la llave.
+- Hay un usuario por área, como siempre: **Taquilla, Cafetería, Eventos, Admin y Waiver** (kiosco de
+  responsiva). La lista está en `src/data/usuarios.js`, **sin contraseñas**: las guarda Firebase
+  Authentication (proveedor Correo/contraseña).
+- Cada usuario tiene su perfil en `usuarios/{uid}` (nombre, rol, activo) y `alias/{usuario}` dice a
+  qué cuenta corresponde. Las cuentas de una base nueva se crean con `npm run crear-usuarios`.
+- Admin cambia las contraseñas en **Admin › Contraseñas**. Firebase solo deja cambiar la contraseña
+  de otra cuenta desde un servidor de pago, así que la app crea una cuenta nueva para ese usuario y
+  desactiva la anterior (`reemplazadoPor`); las cajas con la sesión abierta vuelven a pedir contraseña.
+- El arqueo sigue pidiendo la contraseña de Admin (se verifica con Firebase, necesita internet).
 - **Reglas de la base:** `firestore.rules`. Se publican a mano en la consola de Firebase
   (Firestore Database › Reglas). Sin sesión no se lee ni escribe nada; el kiosco solo puede crear
   responsivas nuevas; datos de clientes solo para Taquilla y Admin; firmas solo para Admin.
@@ -61,10 +60,10 @@ src/
   config/        firebase.js (ambiente + caché sin conexión), firebaseConfigs.js, version.js
   context/       Auth, Caja, Productos (+ configuración de precios/listas), Cart, CuentasCompartidas
   data/          catálogos y lógica sin React: insumos (recetas, inventario), entradas, waiver, responsiva, usuarios
-  utils/         ventas (folios), abonos, usuarios (alta, contraseñas), conexion (sin internet), PDF de cierre
+  utils/         ventas (folios), abonos, usuarios (sesión, contraseñas), conexion (sin internet), PDF de cierre
   components/    cobro, tickets, carrito, arqueo, cierre, inventario, teclado en pantalla, firma, columna de waivers
   pages/         Login, Taquilla, Cafetería, Eventos (+ eventos/: modales y calculos.js), Inventario,
-                 Admin (+ AdminUsuarios, AdminWaivers, AdminInventario), Waiver (kiosco)
+                 Admin (+ AdminContrasenas, AdminWaivers, AdminInventario), Waiver (kiosco)
 scripts/         respaldo, copia a pruebas, congelar precios, crear usuario, actualizar waivers
 firestore.rules  reglas de seguridad de la base
 tests/           pruebas con node:test (npm test)
@@ -81,7 +80,7 @@ tests/           pruebas con node:test (npm test)
 | `reservaciones` | Eventos. `preciosCongelados` fija el precio al venderlo; `abonos` con `ventaId`. |
 | `waivers` | Responsivas firmadas en el kiosco: adulto (con género), menores, versión. `estado`: pendiente → atendido / descartado. `busqueda` (inicios de nombres y celular, para buscar al cliente otro día), `mesesCumple`, `visitas`. |
 | `waiverFirmas` | La firma (PNG) de cada responsiva, con el mismo id. Solo Admin la ve. |
-| `usuarios` / `alias` | Perfil de cada persona (nombre, rol, activo) y usuario → cuenta. |
+| `usuarios` / `alias` | Perfil de cada uno de los 5 usuarios (nombre, rol, activo) y usuario → cuenta. |
 | `publico` | Solo para saber si hay conexión con el servidor (se lee sin sesión). |
 | `cuentasAbiertas` | Cuentas con nombre de Cafetería, compartidas entre cajas. |
 | `inventario` | Un documento por día: inicial, entrada, merma, cortesía, venta, ajuste y final por insumo; `movimientos` (surtidos y conteos). |
@@ -95,14 +94,14 @@ Con el parque cerrado:
 
 1. `npm run respaldo`
 2. En la consola de Firebase de **sky-zone-pos**: Authentication › Comenzar › Correo/contraseña › Activar.
-3. `npm run crear-usuario -- --ambiente produccion --confirmo-produccion` para el primer Admin
-   (antes de publicar las reglas). Ese Admin da de alta al resto en Admin › Usuarios.
+3. `npm run crear-usuarios -- --ambiente produccion --confirmo-produccion` (pide la contraseña de
+   cada uno de los 5 usuarios; antes de publicar las reglas).
 4. Unir `develop` a `main` y subir `main` (Vercel publica solo).
 3. Si el lanzamiento incluye el precio congelado de eventos y todavía no se ha hecho:
    `npm run congelar-precios -- --ambiente produccion --aplicar --confirmo-produccion`
    (antes, sin `--aplicar`, confirma que ningún total cambia).
-5. Recargar todas las cajas con Ctrl+F5, verificar el número de versión y que cada persona entre
-   con su usuario. Hacer una venta de prueba.
+5. Recargar todas las cajas con Ctrl+F5, verificar el número de versión y entrar en cada una con
+   su usuario y la contraseña nueva. Hacer una venta de prueba.
 6. Ya con todas las cajas en la versión nueva: publicar `firestore.rules` en la consola de Firebase
    de producción (Firestore Database › Reglas) y repetir la venta de prueba.
 

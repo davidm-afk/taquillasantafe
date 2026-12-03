@@ -3,13 +3,11 @@
 Guía para el personal de Taquilla, Cafetería, Eventos y Administración.
 
 ## Inicio de sesión
-1. Escribe **tu** usuario y **tu** contraseña (cada persona tiene los suyos; no se comparten).
-   Todo lo que cobras, abonas o cierras queda a tu nombre.
-2. El sistema abre la pantalla de tu área. Abajo a la izquierda ves tu nombre y la versión del sistema:
+1. Elige tu usuario (Taquilla, Cafetería, Eventos, Admin o Waiver) y escribe la contraseña del área.
+2. El sistema abre tu pantalla. Abajo a la izquierda ves la versión del sistema:
    después de una actualización, todas las cajas deben mostrar la misma.
-3. Al terminar tu turno, cierra sesión (botón rojo) para que la siguiente persona entre con su usuario.
-- **Cambiar tu contraseña:** botón de la llave 🔑, abajo a la izquierda.
-- **¿Olvidaste tu contraseña?** Pide a Administración que te asigne una nueva.
+- Las contraseñas las cambia Administración (Admin › 🔑 Contraseñas). Si se cambia la de un área,
+  las cajas de esa área piden la contraseña nueva.
 - Para entrar se necesita internet. Si ya tenías la sesión abierta, puedes seguir cobrando sin internet.
 
 ## Sin internet
@@ -41,8 +39,7 @@ Para las pantallas táctiles donde el cliente se registra antes de pagar:
 5. Elige forma de pago (efectivo, tarjeta con su marca, transferencia; si el efectivo no cubre el total,
    el resto va a tarjeta) y **CONFIRMAR E IMPRIMIR**. El cliente sale de la columna.
 - La ✕ de un cliente lo quita de la lista (por ejemplo, si se fue sin pagar).
-- **Reimprimir ticket** y **Arqueo de caja** están arriba. El arqueo lo autoriza un administrador con
-  su usuario y contraseña (queda impreso quién autorizó).
+- **Reimprimir ticket** y **Arqueo de caja** están arriba. El arqueo pide la contraseña de Admin.
 
 ## Cafetería
 - **Principal** es la cuenta rápida de tu caja.
@@ -68,10 +65,8 @@ Para las pantallas táctiles donde el cliente se registra antes de pagar:
 
 ## Administración
 - **Panel:** ventas del día por área y forma de pago, invitados activos (con hora de salida) y registro de
-  ventas con folio, cajero y cliente. Puedes editar o borrar ventas.
-- **👥 Usuarios:** da de alta a cada persona (nombre, usuario, área y contraseña inicial), cámbiale el
-  nombre o el área, asígnale una contraseña nueva si la olvidó, o **desactívala** cuando deje de trabajar
-  (ya no puede entrar y, si tenía la sesión abierta, se cierra).
+  ventas con folio y cliente. Puedes editar o borrar ventas.
+- **🔑 Contraseñas:** cambia la contraseña de cada usuario (Taquilla, Cafetería, Eventos, Waiver y Admin).
 - **📝 Waiver:** tabla de las responsivas firmadas por rango de fechas: responsable, fecha de nacimiento,
   edad, género, correo, teléfono, C.P., fecha de registro y sus menores. **En verde**, quien cumple años
   este mes. **🎂 Cumpleaños del mes** muestra todos los registros con algún cumpleañero del mes.

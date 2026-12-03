@@ -4,8 +4,9 @@ rules_version = '2';
 // Se publican a mano en la consola de Firebase (Firestore Database › Reglas), primero en
 // sky-zone-pos-pruebas y, el día del lanzamiento, en sky-zone-pos.
 //
-// Idea general: sin sesión no se lee ni se escribe nada. Cada persona tiene su perfil en
-// usuarios/{uid} con su rol; un perfil desactivado (activo != true) no puede hacer nada.
+// Idea general: sin sesión no se lee ni se escribe nada. Cada uno de los 5 usuarios (Taquilla,
+// Cafetería, Eventos, Admin, Waiver) tiene su perfil en usuarios/{uid} con su rol; un perfil
+// desactivado (activo != true, por ejemplo tras cambiarle la contraseña) no puede hacer nada.
 // El kiosco de responsiva (rol Waiver) solo puede guardar registros nuevos: no puede leer
 // los datos de otros clientes.
 service cloud.firestore {
@@ -45,7 +46,7 @@ service cloud.firestore {
       allow write: if esAdmin();
     }
 
-    // Perfiles: cada quien lee el suyo; solo Admin da de alta, cambia o desactiva.
+    // Perfiles: cada usuario lee el suyo; solo Admin los cambia (al cambiar contraseñas).
     match /usuarios/{uid} {
       allow read: if (request.auth != null && request.auth.uid == uid) || esAdmin();
       allow write: if esAdmin();

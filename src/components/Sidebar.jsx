@@ -1,10 +1,9 @@
 import React from 'react';
-import { LogOut, Home, Sun, Moon, Package, KeyRound } from 'lucide-react';
+import { LogOut, Home, Sun, Moon, Package } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { VERSION_LABEL } from '../config/version';
 import { rutaDeRol } from '../data/usuarios';
-import CambiarContrasenaModal from './CambiarContrasenaModal';
 
 const Sidebar = ({ area }) => {
   const { user, logout } = useAuth();
@@ -22,8 +21,6 @@ const Sidebar = ({ area }) => {
   const toggleTheme = () => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
-
-  const [cambiarContrasena, setCambiarContrasena] = React.useState(false);
 
   const handleHomeClick = () => navigate(rutaDeRol(user?.rol));
 
@@ -90,15 +87,7 @@ const Sidebar = ({ area }) => {
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
         <span className="version-label">{VERSION_LABEL}</span>
-        <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)', textAlign: 'center', padding: '0 6px', wordBreak: 'break-word' }}>{user?.nombre}</span>
-        <button
-          className="neu-button"
-          onClick={() => setCambiarContrasena(true)}
-          style={{ padding: '12px', borderRadius: '50%', color: 'var(--text-muted)' }}
-          title="Cambiar mi contraseña"
-        >
-          <KeyRound size={20} />
-        </button>
+        <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>{user?.nombre}</span>
         <button 
           className="neu-button" 
           onClick={logout}
@@ -108,7 +97,6 @@ const Sidebar = ({ area }) => {
           <LogOut size={24} />
         </button>
       </div>
-      {cambiarContrasena && <CambiarContrasenaModal onClose={() => setCambiarContrasena(false)} />}
     </div>
   );
 };

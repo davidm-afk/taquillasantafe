@@ -12,7 +12,7 @@ import AdminInventario from './pages/AdminInventario';
 import Eventos from './pages/Eventos';
 import Inventario from './pages/Inventario';
 import Waiver from './pages/Waiver';
-import AdminUsuarios from './pages/AdminUsuarios';
+import AdminContrasenas from './pages/AdminContrasenas';
 import AdminWaivers from './pages/AdminWaivers';
 import ThemeToggle from './components/ThemeToggle';
 import AmbienteBanner from './components/AmbienteBanner';
@@ -34,7 +34,7 @@ const AppRoutes = () => {
       <Route path="/cafeteria" element={<ProtectedRoute allowedRoles={['Cafeteria']}><CuentasCompartidasProvider area="Cafeteria"><PosCafeteria /></CuentasCompartidasProvider></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/inventario" element={<ProtectedRoute allowedRoles={['Admin']}><AdminInventario /></ProtectedRoute>} />
-      <Route path="/admin/usuarios" element={<ProtectedRoute allowedRoles={['Admin']}><AdminUsuarios /></ProtectedRoute>} />
+      <Route path="/admin/contrasenas" element={<ProtectedRoute allowedRoles={['Admin']}><AdminContrasenas /></ProtectedRoute>} />
       <Route path="/admin/waivers" element={<ProtectedRoute allowedRoles={['Admin']}><AdminWaivers /></ProtectedRoute>} />
       <Route path="/eventos" element={<ProtectedRoute allowedRoles={['Eventos']}><Eventos /></ProtectedRoute>} />
       <Route path="/inventario" element={<ProtectedRoute allowedRoles={['Taquilla', 'Cafeteria', 'Admin']}><Inventario /></ProtectedRoute>} />
