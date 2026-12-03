@@ -31,11 +31,16 @@ const ProductoModal = ({ area, onClose, productoEdit = null, onSave }) => {
   const handleSave = async () => {
     if (!nombre.trim()) { alert('El nombre es obligatorio.'); return; }
     setSaving(true);
-    await onSave({
+    const guardado = await onSave({
       area, nombre: nombre.trim(), precio: parseFloat(precio) || 0,
       categoria, emoji, subtitle, precioAbierto,
       tipoCobro, incluyePastel, incluyeDecoracion
     });
+    if (guardado === false) {
+      // No se guardó (por ejemplo, nombre repetido): el modal sigue abierto para corregir.
+      setSaving(false);
+      return;
+    }
     onClose();
   };
 
@@ -139,6 +144,16 @@ const AdminInventario = () => {
   const categorias = CATEGORIAS[tabArea] || ['General'];
 
   const handleSave = async (data) => {
+    // Evitar artículos con el mismo nombre en la misma área (así se duplicaron
+    // "Fresca" y "Agua de sabor" en Cafetería). Se compara sin mayúsculas ni espacios extra.
+    const normalizar = (s) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const repetido = productos.find(p =>
+      p.area === data.area && p.id !== editando?.id && normalizar(p.nombre) === normalizar(data.nombre)
+    );
+    if (repetido) {
+      alert(`Ya existe un artículo llamado "${repetido.nombre}" en ${data.area}${repetido.activo === false ? ' (está oculto: puedes volver a activarlo)' : ''}. Usa otro nombre o edita el existente.`);
+      return false;
+    }
     if (editando) {
       await editarProducto(editando.id, data);
     } else {
