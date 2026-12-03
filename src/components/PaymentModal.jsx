@@ -5,7 +5,8 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import TicketImpresion from './TicketImpresion';
 import { db } from '../config/firebase';
-import { collection, doc, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
+import { collection, doc, query, where, orderBy, limit, getDocs, runTransaction, setDoc, increment } from 'firebase/firestore';
+import { estaEnLinea } from '../utils/conexion';
 import { nombresInsumos, filaInicial, calcularFinal, insumosDeVenta } from '../data/insumos';
 import { useProductos } from '../context/ProductosContext';
 import { esEntrada, calcetasDe, horaSalidaSugerida, timestampDeHora, horaParaTicket } from '../data/entradas';
@@ -27,6 +28,17 @@ const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
 
     if (salesToApply.length === 0) return; // No mapped items sold
 
+    const docRef = doc(db, 'inventario', dateStr);
+    // Sin conexión no hay transacción: se suman las ventas con incrementos (se aplican al volver
+    // la red y no pisan lo que otras cajas hayan registrado). venta +n y final -n mantienen la fórmula.
+    const descontarConIncrementos = () => {
+      const productos = {};
+      salesToApply.forEach(s => { productos[s.nombre] = { venta: increment(s.qty), final: increment(-s.qty) }; });
+      setDoc(docRef, { fecha: dateStr, productos }, { merge: true })
+        .catch(err => console.error('Error al descontar inventario sin conexión:', err));
+    };
+    if (!estaEnLinea()) { descontarConIncrementos(); return; }
+
     // Final del día anterior más reciente (solo se usa si hoy aún no existe el documento).
     // Antes no se limitaba a fechas anteriores: un día futuro guardado por error se copiaba.
     const prevQuery = query(collection(db, 'inventario'), where('fecha', '<', dateStr), orderBy('fecha', 'desc'), limit(1));
@@ -34,7 +46,6 @@ const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
     const previos = prevSnap.empty ? {} : (prevSnap.docs[0].data().productos || {});
 
     // Transacción: si dos cajas venden al mismo tiempo, ninguna sobrescribe el descuento de la otra.
-    const docRef = doc(db, 'inventario', dateStr);
     await runTransaction(db, async (tx) => {
       const docSnap = await tx.get(docRef);
       let inventoryData;
@@ -57,6 +68,10 @@ const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
       });
 
       tx.set(docRef, inventoryData);
+    }).catch(err => {
+      // Si se cayó la conexión a media venta, se descuenta igual con incrementos.
+      if (err?.code === 'unavailable') descontarConIncrementos();
+      else throw err;
     });
   } catch (err) {
     console.error("Error adjusting inventory during checkout:", err);

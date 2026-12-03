@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { db } from '../config/firebase';
 import { doc, setDoc, getDoc, onSnapshot, arrayUnion } from 'firebase/firestore';
+import { esperarEscritura } from '../utils/conexion';
 
 const CajaContext = createContext();
 
@@ -66,13 +67,13 @@ export const CajaProvider = ({ children }) => {
     const today = getTodayStr();
     const ref = doc(db, 'cajas', `${rol}_${today}`);
     const cierre = Date.now();
-    await setDoc(ref, {
+    await esperarEscritura(setDoc(ref, {
       cierre,
       abierta: false,
       resumenCierre,
       // Historial: si la caja se reabre y se vuelve a cerrar, ningún cierre se pierde.
       cierres: arrayUnion({ cierre, ...resumenCierre }),
-    }, { merge: true });
+    }, { merge: true }));
   }, []);
   const isCajaAbierta = useCallback(
     (rol) => cajasData[rol] && cajasData[rol].abierta === true,

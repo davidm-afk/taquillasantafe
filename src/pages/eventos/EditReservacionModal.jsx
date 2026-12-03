@@ -12,6 +12,7 @@ import {
   preciosParaGuardar
 } from './calculos';
 import { useCatalogoEventos } from './useCatalogoEventos';
+import { esperarEscritura } from '../../utils/conexion';
 
 // Componente Modal de Edición de Reservación
 const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestore, onClose }) => {
@@ -235,7 +236,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
       const reservacionActualizada = { ...reservacion, ...updateData };
       updateData.preciosCongelados = preciosParaGuardar(reservacionActualizada, reservacion, catalogoEventos, preciosEventos);
       updateData.costoTotal = calcularTotalVenta({ ...reservacionActualizada, preciosCongelados: updateData.preciosCongelados }, catalogoEventos, preciosEventos);
-      await updateDoc(doc(db, 'reservaciones', reservacion.id), updateData);
+      await esperarEscritura(updateDoc(doc(db, 'reservaciones', reservacion.id), updateData));
       alert("¡Reservación actualizada correctamente en la base de datos!");
       onClose();
     } catch (err) {

@@ -14,6 +14,7 @@ import Inventario from './pages/Inventario';
 import Waiver from './pages/Waiver';
 import ThemeToggle from './components/ThemeToggle';
 import AmbienteBanner from './components/AmbienteBanner';
+import ConexionBanner from './components/ConexionBanner';
 import CuentasCompartidasProvider from './context/CuentasCompartidasProvider';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -46,6 +47,7 @@ const App = () => {
           <CartProvider>
             <Router>
               <AmbienteBanner />
+              <ConexionBanner />
               <AppRoutes />
               <ThemeToggle />
             </Router>

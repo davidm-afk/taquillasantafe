@@ -18,6 +18,7 @@ import {
   congelarPrecios
 } from './eventos/calculos';
 import { useCatalogoEventos } from './eventos/useCatalogoEventos';
+import { esperarEscritura } from '../utils/conexion';
 import EditReservacionModal from './eventos/EditReservacionModal';
 import AbonarLiquidarModal from './eventos/AbonarLiquidarModal';
 import GoogleCalendarModal from './eventos/GoogleCalendarModal';
@@ -248,7 +249,8 @@ const Eventos = () => {
     reservacionData.costoTotal = calcularTotalVenta(reservacionData, catalogoEventos, preciosEventos);
 
     try {
-      await addDoc(collection(db, 'reservaciones'), reservacionData);
+      // Sin internet queda guardada en esta computadora y se sube sola al volver la conexión.
+      await esperarEscritura(addDoc(collection(db, 'reservaciones'), reservacionData));
       
       // Limpiar estados
       setCliente('');

@@ -160,7 +160,8 @@ body {
 
 /* --- ESTILOS PARA IMPRESIÓN --- */
 @media print {
-  .ambiente-banner {
+  .ambiente-banner,
+  .conexion-banner {
     display: none !important;
   }
 

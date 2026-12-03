@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 import { produccion, pruebas } from "./firebaseConfigs";
 
 // Elección de ambiente:
@@ -18,4 +18,9 @@ export const ES_PRUEBAS = AMBIENTE === 'pruebas';
 export const FALTA_CONFIG_PRUEBAS = ES_PRUEBAS && !pruebas;
 
 const app = FALTA_CONFIG_PRUEBAS ? null : initializeApp(ES_PRUEBAS ? pruebas : produccion);
-export const db = app ? getFirestore(app) : null;
+// Caché persistente (IndexedDB) compartida entre pestañas: sin internet la app sigue leyendo
+// catálogo, cuentas y clientes de la última vez, y las ventas se guardan en esta computadora
+// y se suben solas al volver la conexión (también si se recarga la página mientras tanto).
+export const db = app
+  ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+  : null;

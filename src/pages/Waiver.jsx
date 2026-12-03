@@ -3,7 +3,8 @@
 // Al terminar, el adulto aparece en la columna de clientes de Taquilla.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, doc, setDoc } from 'firebase/firestore';
+import { esperarEscritura } from '../utils/conexion';
 import { db } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import TecladoPantalla from '../components/TecladoPantalla';
@@ -194,7 +195,8 @@ const Waiver = () => {
     setErrorGuardar('');
     try {
       const ahora = new Date();
-      await addDoc(collection(db, 'waivers'), {
+      // Sin internet el registro queda guardado en esta computadora y se sube solo después.
+      await esperarEscritura(setDoc(doc(collection(db, 'waivers')), {
         adulto: adultoValido,
         menores: menoresValidos,
         totalPersonas: 1 + menoresValidos.length,
@@ -205,7 +207,7 @@ const Waiver = () => {
         timestamp: ahora.getTime(),
         estado: 'pendiente',
         kiosco: user?.nombre || 'Waiver',
-      });
+      }));
       setNombreListo(adultoValido.nombre);
       setPaso('listo');
     } catch (err) {
