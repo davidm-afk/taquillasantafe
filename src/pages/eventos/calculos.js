@@ -1,6 +1,15 @@
 // Cálculos y utilidades de Eventos (sin React): precios, fechas, abonos y textos.
 // Se usan desde la página de Eventos y sus modales, y se prueban en tests/.
 
+// Teléfono a formato de WhatsApp (México): 10 dígitos -> 52 + número. '' si no es válido.
+export const telefonoWhatsApp = (tel) => {
+  const d = String(tel || '').replace(/\D/g, '');
+  if (d.length === 10) return `52${d}`;
+  if (d.length === 12 && d.startsWith('52')) return d;
+  if (d.length === 13 && d.startsWith('521')) return `52${d.slice(3)}`;
+  return d.length >= 10 ? d : '';
+};
+
 // Escapa texto antes de meterlo en el HTML de los recibos que se abren en otra ventana.
 // Sin esto, un nombre de cliente con código (<script>, <img onerror>) se ejecutaba al imprimir.
 export const escaparHtml = (valor) => String(valor ?? '')

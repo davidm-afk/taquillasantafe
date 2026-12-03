@@ -24,6 +24,7 @@ import AbonarLiquidarModal from './eventos/AbonarLiquidarModal';
 import GoogleCalendarModal from './eventos/GoogleCalendarModal';
 import VendedorEventsModal from './eventos/VendedorEventsModal';
 import TipoEventsModal from './eventos/TipoEventsModal';
+import CobranzaModal from './eventos/CobranzaModal';
 import PDFReservacionPrint from './eventos/PDFReservacionPrint';
 
 const Eventos = () => {
@@ -119,6 +120,8 @@ const Eventos = () => {
   const [showVendedorModal, setShowVendedorModal] = useState(false);
   // Estado para modal de búsqueda y gestión de eventos por tipo de paquete
   const [showTipoModal, setShowTipoModal] = useState(false);
+  // Modal de cobranza (eventos con saldo pendiente + recordatorio por WhatsApp)
+  const [showCobranza, setShowCobranza] = useState(false);
   // Estado para modal de reordenamiento de paquetes
   const [showOrdenarModal, setShowOrdenarModal] = useState(false);
 
@@ -397,11 +400,20 @@ const Eventos = () => {
             <button
               type="button"
               className="neu-button"
-              style={{ 
-                padding: '12px 20px', 
-                fontSize: '1rem', 
-                fontWeight: 'bold', 
-                color: 'var(--accent-blue)', 
+              style={{ padding: '12px 20px', fontSize: '1rem', fontWeight: 'bold', color: 'var(--accent-success)', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer' }}
+              onClick={() => setShowCobranza(true)}
+              title="Eventos con saldo pendiente y recordatorio por WhatsApp"
+            >
+              💬 Cobranza
+            </button>
+            <button
+              type="button"
+              className="neu-button"
+              style={{
+                padding: '12px 20px',
+                fontSize: '1rem',
+                fontWeight: 'bold',
+                color: 'var(--accent-blue)',
                 height: '46px',
                 display: 'flex',
                 alignItems: 'center',
@@ -1995,6 +2007,14 @@ const Eventos = () => {
       )}
 
       {/* Modal de Búsqueda y Gestión de Eventos por Tipo de Paquete */}
+      {showCobranza && (
+        <CobranzaModal
+          eventosReservados={eventosReservados}
+          onClose={() => setShowCobranza(false)}
+          onAbonar={(ev) => setAbonosReservacion(ev)}
+        />
+      )}
+
       {showTipoModal && (
         <TipoEventsModal
           eventosReservados={eventosReservados}

@@ -4,8 +4,15 @@ import assert from 'node:assert/strict';
 import {
   calcularTotalVenta, calcularDesglose, calcularCostoBasePaquete, getInfoPaquete,
   congelarPrecios, preciosParaGuardar, combinarPrecios, PRECIOS_DEFECTO,
-  getPrimerAbonoInfo, escaparHtml, escaparTextos, parseDateString,
+  getPrimerAbonoInfo, escaparHtml, escaparTextos, parseDateString, telefonoWhatsApp,
 } from '../src/pages/eventos/calculos.js';
+
+test('teléfono para WhatsApp', () => {
+  assert.equal(telefonoWhatsApp('55 1234 5678'), '525512345678');
+  assert.equal(telefonoWhatsApp('+52 1 55 1234 5678'), '525512345678');
+  assert.equal(telefonoWhatsApp('5212345'), '');
+  assert.equal(telefonoWhatsApp(''), '');
+});
 
 const catalogo = [
   { nombre: 'VIP L-J', precio: 899, tipoCobro: 'por_saltador', incluyePastel: true, area: 'Eventos' },
