@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../config/firebase';
 
 const GuestList = () => {
-  const [guests, setGuests] = useState([]);
+  const [ventasConSalida, setVentasConSalida] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
-  // Actualizar el temporizador local cada segundo
+  // Actualizar el temporizador local cada segundo (solo la pantalla, sin consultar la base)
   useEffect(() => {
     const timer = setInterval(() => {
       setNow(Date.now());
@@ -15,20 +15,17 @@ const GuestList = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // Una sola suscripción mientras el panel esté abierto: ventas cuya salida aún no había
+  // pasado al abrirlo. Las ventas nuevas también entran (su salida es posterior).
+  // Antes esta consulta se cerraba y reabría cada segundo, releyendo todas las ventas.
   useEffect(() => {
-    // Consulta los registros de ventas de las últimas 12 horas para filtrar en tiempo real
     const q = query(
       collection(db, 'ventas'),
-      where('exitTimestamp', '>', Date.now() - 12 * 60 * 60 * 1000)
+      where('exitTimestamp', '>', Date.now())
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const active = snapshot.docs
-        .map(doc => ({ id: doc.id, ...doc.data() }))
-        .filter(g => g.exitTimestamp && g.exitTimestamp > now)
-        .sort((a, b) => a.exitTimestamp - b.exitTimestamp);
-
-      setGuests(active);
+      setVentasConSalida(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       setLoading(false);
     }, (error) => {
       console.error("Error al obtener invitados activos:", error);
@@ -36,7 +33,12 @@ const GuestList = () => {
     });
 
     return () => unsubscribe();
-  }, [now]);
+  }, []);
+
+  // Los invitados cuyo tiempo ya terminó salen de la lista en pantalla, segundo a segundo.
+  const guests = useMemo(() => ventasConSalida
+    .filter(g => g.exitTimestamp && g.exitTimestamp > now)
+    .sort((a, b) => a.exitTimestamp - b.exitTimestamp), [ventasConSalida, now]);
 
   const formatRemaining = (exitTimestamp) => {
     const diff = exitTimestamp - now;
