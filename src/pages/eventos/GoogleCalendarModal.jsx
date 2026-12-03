@@ -4,6 +4,7 @@ import {
 } from './calculos';
 import EventDetailModal from './EventDetailModal';
 import DayEventsModal from './DayEventsModal';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente de Simulación de Google Calendar
 const GoogleCalendarModal = ({ 
@@ -15,6 +16,7 @@ const GoogleCalendarModal = ({
   onAbonarEvent,
   onPrintEvent
 }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [selectedEventDetail, setSelectedEventDetail] = useState(null);
   const [selectedDayEvents, setSelectedDayEvents] = useState(null);
 
@@ -192,7 +194,7 @@ const GoogleCalendarModal = ({
                 {/* Listado de eventos en esta celda (1 más caro, +N más si hay excedente) */}
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', overflow: 'hidden', paddingRight: '2px' }}>
                   {(() => {
-                    const sortedCellEvents = [...cellEvents].sort((a, b) => calcularTotalVenta(b) - calcularTotalVenta(a));
+                    const sortedCellEvents = [...cellEvents].sort((a, b) => calcularTotalVenta(b, catalogoEventos, preciosEventos) - calcularTotalVenta(a, catalogoEventos, preciosEventos));
                     const previewEvents = sortedCellEvents.slice(0, 1);
                     const remainingCount = cellEvents.length - 1;
 
@@ -223,7 +225,7 @@ const GoogleCalendarModal = ({
                                 textOverflow: 'ellipsis',
                                 transition: 'transform 0.1s ease',
                               }}
-                              title={`${ev.cliente} - ${ev.paquete} ($${calcularTotalVenta(ev).toLocaleString('es-MX', { minimumFractionDigits: 2 })})`}
+                              title={`${ev.cliente} - ${ev.paquete} ($${calcularTotalVenta(ev, catalogoEventos, preciosEventos).toLocaleString('es-MX', { minimumFractionDigits: 2 })})`}
                               onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
                               onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1.0)'}
                             >

@@ -2,9 +2,11 @@ import {
   getPrimerAbonoInfo,
   calcularTotalVenta
 } from './calculos';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente para desplegar la lista de eventos de un día
 const DayEventsModal = ({ dateLabel, events, onClose, onSelectEvent, getBadgeStyles }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   return (
     <div className="modal-overlay" style={{ display: 'flex', position: 'fixed', zIndex: 1050, left: 0, top: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: '20px' }}>
       <div className="neu-box animate-fade-in" style={{ padding: '35px', width: '100%', maxWidth: '500px', maxHeight: '75vh', background: 'var(--bg-color)', borderRadius: '18px', display: 'flex', flexDirection: 'column', overflow: 'hidden', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
@@ -29,7 +31,7 @@ const DayEventsModal = ({ dateLabel, events, onClose, onSelectEvent, getBadgeSty
           {events.map((ev) => {
             const badge = getBadgeStyles(ev.paquete);
             const totalAbonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
-            const totalEvento = calcularTotalVenta(ev);
+            const totalEvento = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
             const isLiquidado = totalAbonado > 0 && totalEvento - totalAbonado === 0;
 
             return (

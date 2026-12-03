@@ -14,11 +14,11 @@ import {
   staffVendedores,
   getPrimerAbonoInfo,
   esPastelIncluido,
-  calcularPrecioPastel,
-  getInfoPaquete,
-  calcularCostoBasePaquete,
-  calcularTotalVenta
+  calcularTotalVenta,
+  calcularDesglose,
+  congelarPrecios
 } from './eventos/calculos';
+import { useCatalogoEventos } from './eventos/useCatalogoEventos';
 import EditReservacionModal from './eventos/EditReservacionModal';
 import AbonarLiquidarModal from './eventos/AbonarLiquidarModal';
 import GoogleCalendarModal from './eventos/GoogleCalendarModal';
@@ -33,18 +33,9 @@ const Eventos = () => {
   // Paquetes de Firestore (inventario administrable)
   const { getActivos } = useProductos();
   const paquetesFirestore = getActivos('Eventos') || [];
+  // Para calcular precios se usa el catálogo completo (incluye paquetes ocultos) y la configuración de precios.
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
 
-  // Mantener window.PRODUCTOS_GLOBALES actualizado para cálculos síncronos
-  useEffect(() => {
-    if (paquetesFirestore.length > 0) {
-      window.PRODUCTOS_GLOBALES = window.PRODUCTOS_GLOBALES || [];
-      paquetesFirestore.forEach(p => {
-        const idx = window.PRODUCTOS_GLOBALES.findIndex(x => x.id === p.id);
-        if (idx >= 0) window.PRODUCTOS_GLOBALES[idx] = p;
-        else window.PRODUCTOS_GLOBALES.push(p);
-      });
-    }
-  }, [paquetesFirestore]);
 
   // Combinar nombres de paquetes de Firestore con los estándares para compatibilidad
   const todosPaquetes = ['Sin definir', ...paquetesFirestore.map(p => p.nombre), 'Otro (Elegir manualmente)'];
@@ -250,7 +241,9 @@ const Eventos = () => {
     };
 
     // Asignar costo total calculado a la reservación
-    reservacionData.costoTotal = calcularTotalVenta(reservacionData, paquetesFirestore);
+    // Precio congelado: un cambio posterior en el catálogo ya no altera esta reservación.
+    reservacionData.preciosCongelados = congelarPrecios(reservacionData, catalogoEventos, preciosEventos);
+    reservacionData.costoTotal = calcularTotalVenta(reservacionData, catalogoEventos, preciosEventos);
 
     try {
       await addDoc(collection(db, 'reservaciones'), reservacionData);
@@ -319,27 +312,20 @@ const Eventos = () => {
   };
 
   // Precio dinámico en el formulario de creación (base + extras + decoración + base manual)
-  const infoPaqueteForm = getInfoPaquete(paquete, getFechaCalculo(), paquetesFirestore);
-  const precioFormularioBase = (manualPrecioBase !== '' && manualPrecioBase !== null && manualPrecioBase !== undefined)
-    ? (parseFloat(manualPrecioBase) || 0)
-    : calcularCostoBasePaquete(paquete, saltadores, getFechaCalculo(), saltadoresExtra, precioSaltadorExtra, paquetesFirestore);
-
-  const totalExtrasForm = extrasForm.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0);
-  const totalDecoracionForm = (decoracionTipo === 'Personalizada') ? (parseFloat(decoracionMonto) || 0) : 0;
-  const finalBaseForm = precioFormularioBase;
-
-  // Calcular precio del pastel en el formulario (VIP y Platinum siempre incluyen pastel sin costo)
-  const totalPastelForm = calcularPrecioPastel(pastel, tamañoPastel, paquete, infoPaqueteForm.paqueteDb);
-
-  const costPaquete1Form = (parseInt(adultosPaquete1) || 0) * 180;
-  const costPaquete21Form = (parseInt(adultosPaquete21) || 0) * 220;
-  const costPaquete22Form = (parseInt(adultosPaquete22) || 0) * 220;
-  let costPaquete3Form = 0;
-  if (adultosPaquete3 === '100 Tacos') costPaquete3Form = (parseInt(adultosPaquete3Qty) || 1) * 1950;
-  else if (adultosPaquete3 === '200 Tacos') costPaquete3Form = (parseInt(adultosPaquete3Qty) || 1) * 2650;
-  else if (adultosPaquete3 === '300 Tacos') costPaquete3Form = (parseInt(adultosPaquete3Qty) || 1) * 3350;
-
-  const precioFormulario = finalBaseForm + totalExtrasForm + totalDecoracionForm + totalPastelForm + costPaquete1Form + costPaquete21Form + costPaquete22Form + costPaquete3Form;
+  // Costo del formulario: mismo cálculo que se guarda (calcularDesglose). Antes se calculaba
+  // aparte aquí y, con "Otro (Elegir manualmente)", lo mostrado no coincidía con lo guardado.
+  const paqueteFinalForm = paquete === 'Otro (Elegir manualmente)' ? customPaquete.trim() : paquete;
+  const desgloseForm = calcularDesglose({
+    paquete: paqueteFinalForm, fecha: getFechaCalculo(), saltadores, saltadoresExtra, precioSaltadorExtra,
+    precioBaseManual: manualPrecioBase !== '' ? manualPrecioBase : null,
+    extras: extrasForm, decoracionTipo, decoracionMonto, pastel, tamañoPastel,
+    adultosPaquete1, adultosPaquete21, adultosPaquete22, adultosPaquete3, adultosPaquete3Qty,
+  }, catalogoEventos, preciosEventos);
+  const infoPaqueteForm = { precio: desgloseForm.precioUnitario, tipoCobro: desgloseForm.tipoCobro, paqueteDb: desgloseForm.paqueteDb };
+  const precioFormularioBase = desgloseForm.base;
+  const totalExtrasForm = desgloseForm.extras;
+  const totalPastelForm = desgloseForm.pastel;
+  const precioFormulario = desgloseForm.total;
 
   // Obtener reservaciones filtradas por período para las tarjetas de métricas
   const getFilteredEventsForMetrics = () => {
@@ -595,7 +581,7 @@ const Eventos = () => {
           <div className="neu-box" style={{ padding: '20px', textAlign: 'center' }}>
             <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)', fontWeight: 'bold', fontSize: '0.8rem' }}>RECAUDACIÓN ESTIMADA</p>
             <h2 className="text-gradient-blue" style={{ margin: 0, fontSize: '2.2rem' }}>
-              ${metricEvents.reduce((acc, curr) => acc + calcularTotalVenta(curr, paquetesFirestore), 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              ${metricEvents.reduce((acc, curr) => acc + calcularTotalVenta(curr, catalogoEventos, preciosEventos), 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </h2>
           </div>
         </div>
@@ -1717,7 +1703,7 @@ const Eventos = () => {
                         </h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                           {eventosDia.map((ev) => {
-                            const totalEvento = calcularTotalVenta(ev, paquetesFirestore);
+                            const totalEvento = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
                             const totalAbonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
                             const saldoRestante = Math.max(0, totalEvento - totalAbonado);
 

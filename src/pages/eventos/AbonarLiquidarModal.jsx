@@ -7,9 +7,11 @@ import {
   formatFecha,
   calcularTotalVenta
 } from './calculos';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Modal de Gestión de Anticipos (Abonar/Liquidar)
-const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, user }) => {
+const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [abonos, setAbonos] = useState(reservacion.abonos || []);
   const [fechaAbono, setFechaAbono] = useState(() => {
     const today = new Date();
@@ -23,7 +25,7 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
   const [montoAbono, setMontoAbono] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const totalEvento = calcularTotalVenta(reservacion, paquetesFirestore);
+  const totalEvento = calcularTotalVenta(reservacion, catalogoEventos, preciosEventos);
   const totalAbonado = abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0);
   const saldoRestante = Math.max(0, totalEvento - totalAbonado);
 

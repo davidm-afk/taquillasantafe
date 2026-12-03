@@ -10,6 +10,7 @@ import {
   calcularTotalVenta
 } from './calculos';
 import EventDetailModal from './EventDetailModal';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Modal de Búsqueda y Gestión de Eventos por Vendedor
 const VendedorEventsModal = ({
@@ -20,6 +21,7 @@ const VendedorEventsModal = ({
   onAbonarEvent,
   onPrintEvent
 }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [selectedVendedor, setSelectedVendedor] = useState('');
   const [filterStatus, setFilterStatus] = useState('todos'); // 'todos', 'liquidado', 'anticipo', 'pendiente'
   const [filterPeriodo, setFilterPeriodo] = useState('todos'); // 'todos', 'proximos', 'pasados'
@@ -120,7 +122,7 @@ const VendedorEventsModal = ({
         map[v] = { count: 0, totalVenta: 0, totalAbonado: 0, totalSaltadores: 0, liquidados: 0, conAnticipo: 0, sinAbono: 0 };
       }
       map[v].count += 1;
-      const venta = calcularTotalVenta(ev, paquetesFirestore);
+      const venta = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
       const abonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
       map[v].totalVenta += venta;
       map[v].totalAbonado += abonado;
@@ -186,7 +188,7 @@ const VendedorEventsModal = ({
       }
 
       // Filtro de estatus financiero
-      const totalEvento = calcularTotalVenta(ev, paquetesFirestore);
+      const totalEvento = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
       const totalAbonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
       const saldoRestante = Math.max(0, totalEvento - totalAbonado);
 
@@ -893,7 +895,7 @@ const VendedorEventsModal = ({
                     Mostrando {eventosDelVendedor.length} {eventosDelVendedor.length === 1 ? 'evento vendido' : 'eventos vendidos'} por {selectedVendedor}{getFiltroFechaLabel() ? ` (reservados en ${getFiltroFechaLabel()})` : ''}:
                   </div>
                   {eventosDelVendedor.map(ev => {
-                    const totalEvento = calcularTotalVenta(ev, paquetesFirestore);
+                    const totalEvento = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
                     const totalAbonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
                     const saldoRestante = Math.max(0, totalEvento - totalAbonado);
                     const isLiquidado = saldoRestante <= 0;

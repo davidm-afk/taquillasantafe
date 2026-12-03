@@ -198,6 +198,30 @@ export const getPrimerAbonoDateObj = (ev) => {
   return null;
 };
 
+// ─── Precios ──────────────────────────────────────────────────────────────────
+// Precios que no vienen del catálogo de paquetes. Admin puede cambiarlos (se guardan en
+// configuracion/precios); si no hay configuración, se usan estos.
+export const PRECIOS_DEFECTO = {
+  pastel: { Chico: 699, Grande: 799, Rectangular: 899 },
+  adultos: { paquete1: 180, paquete21: 220, paquete22: 220 },
+  tacos: { '100 Tacos': 1950, '200 Tacos': 2650, '300 Tacos': 3350 },
+  vip: { lj: 899, vd: 999 },
+  platinum: { lj: 999, vd: 1099 },
+  grupos: { 'Grupos - Paquete A': 280, 'Grupos - Paquete B': 380, 'Grupos - Paquete C': 460 },
+  ntp: { 'NTP $6299': 6299, 'NTP $6100': 6100 },
+};
+
+// Combina una configuración parcial con los precios por defecto (sección por sección).
+export const combinarPrecios = (config) => {
+  const res = {};
+  Object.keys(PRECIOS_DEFECTO).forEach(seccion => {
+    res[seccion] = { ...PRECIOS_DEFECTO[seccion], ...((config && config[seccion]) || {}) };
+  });
+  return res;
+};
+
+const num = (v) => Number(v) || 0;
+
 // Determina si un paquete incluye el pastel de cortesía (sin costo)
 export const esPastelIncluido = (paqueteNombre, paqueteDb = null) => {
   if (!paqueteNombre || paqueteNombre === 'Sin definir') return false;
@@ -210,32 +234,29 @@ export const esPastelIncluido = (paqueteNombre, paqueteDb = null) => {
 };
 
 // Calcula el costo del pastel (0 si es de cortesía / incluido, o según tamaño si se cobra)
-export const calcularPrecioPastel = (pastelSabor, tamañoPastel, paqueteNombre, paqueteDb = null) => {
+export const calcularPrecioPastel = (pastelSabor, tamañoPastel, paqueteNombre, paqueteDb = null, precios = PRECIOS_DEFECTO) => {
   if (!pastelSabor || pastelSabor === 'Sin definir') return 0;
   if (esPastelIncluido(paqueteNombre, paqueteDb)) return 0;
-  
-  if (tamañoPastel === 'Chico') return 699;
-  if (tamañoPastel === 'Grande') return 799;
-  if (tamañoPastel === 'Rectangular') return 899;
-  return 0;
+  return num((precios.pastel || PRECIOS_DEFECTO.pastel)[tamañoPastel]);
 };
 
-// Obtiene la configuración de precio de un paquete con fallback inteligente para VIP / Platinum / Grupos
-export const getInfoPaquete = (paqueteNombre, fechaStr = '', paquetesFirestore = []) => {
+// Obtiene la configuración de precio de un paquete con fallback para VIP / Platinum / Grupos / NTP
+export const getInfoPaquete = (paqueteNombre, fechaStr = '', paquetesFirestore = [], precios = PRECIOS_DEFECTO) => {
   if (!paqueteNombre || paqueteNombre === 'Sin definir') {
     return { precio: 0, tipoCobro: 'total', paqueteDb: null };
   }
+  const p = combinarPrecios(precios);
 
   const list = (paquetesFirestore && paquetesFirestore.length > 0)
     ? paquetesFirestore
-    : (((typeof window !== 'undefined' && window.PRODUCTOS_GLOBALES) || []).filter(p => p.area === 'Eventos' || p.categoria === 'Paquetes'));
+    : (((typeof window !== 'undefined' && window.PRODUCTOS_GLOBALES) || []).filter(x => x.area === 'Eventos' || x.categoria === 'Paquetes'));
 
   const cleanNombre = String(paqueteNombre).trim().toLowerCase();
-  const matches = list.filter(p => (p.nombre || '').trim().toLowerCase() === cleanNombre);
+  const matches = list.filter(x => (x.nombre || '').trim().toLowerCase() === cleanNombre);
   // Si hay más de un producto, preferir aquel con precio > 0 o tipoCobro definido
-  const paqueteDb = matches.find(p => (Number(p.precio) > 0) || p.tipoCobro) || matches[0] || null;
+  const paqueteDb = matches.find(x => (Number(x.precio) > 0) || x.tipoCobro) || matches[0] || null;
 
-  let precio = paqueteDb ? (Number(paqueteDb.precio) || 0) : 0;
+  let precio = paqueteDb ? num(paqueteDb.precio) : 0;
   let tipoCobro = paqueteDb?.tipoCobro;
 
   const pUpper = String(paqueteNombre).toUpperCase();
@@ -247,7 +268,7 @@ export const getInfoPaquete = (paqueteNombre, fechaStr = '', paquetesFirestore =
     tipoCobro = 'por_saltador';
   }
 
-  // Si no hay precio en DB o es 0, aplicar precios oficiales de catálogo
+  // Si no hay precio en el catálogo o es 0, se usan los precios de respaldo
   if (precio === 0) {
     let esFinDeSemana = true;
     if (fechaStr) {
@@ -259,27 +280,18 @@ export const getInfoPaquete = (paqueteNombre, fechaStr = '', paquetesFirestore =
     }
 
     if (esPlatinum) {
-      if (pUpper.includes('L-J')) precio = 999;
-      else if (pUpper.includes('V-D')) precio = 1099;
-      else precio = esFinDeSemana ? 1099 : 999;
+      if (pUpper.includes('L-J')) precio = num(p.platinum.lj);
+      else if (pUpper.includes('V-D')) precio = num(p.platinum.vd);
+      else precio = esFinDeSemana ? num(p.platinum.vd) : num(p.platinum.lj);
     } else if (esVip) {
-      if (pUpper.includes('L-J')) precio = 899;
-      else if (pUpper.includes('V-D')) precio = 999;
-      else precio = esFinDeSemana ? 999 : 899;
-    } else if (paqueteNombre === 'Grupos - Paquete A') {
-      precio = 280;
+      if (pUpper.includes('L-J')) precio = num(p.vip.lj);
+      else if (pUpper.includes('V-D')) precio = num(p.vip.vd);
+      else precio = esFinDeSemana ? num(p.vip.vd) : num(p.vip.lj);
+    } else if (p.grupos[paqueteNombre] !== undefined) {
+      precio = num(p.grupos[paqueteNombre]);
       tipoCobro = 'por_saltador';
-    } else if (paqueteNombre === 'Grupos - Paquete B') {
-      precio = 380;
-      tipoCobro = 'por_saltador';
-    } else if (paqueteNombre === 'Grupos - Paquete C') {
-      precio = 460;
-      tipoCobro = 'por_saltador';
-    } else if (paqueteNombre === 'NTP $6299') {
-      precio = 6299;
-      tipoCobro = 'total';
-    } else if (paqueteNombre === 'NTP $6100') {
-      precio = 6100;
+    } else if (p.ntp[paqueteNombre] !== undefined) {
+      precio = num(p.ntp[paqueteNombre]);
       tipoCobro = 'total';
     }
   }
@@ -288,53 +300,110 @@ export const getInfoPaquete = (paqueteNombre, fechaStr = '', paquetesFirestore =
 };
 
 // Calcula el costo base del paquete (número de saltadores * precio unitario si es por saltador)
-export const calcularCostoBasePaquete = (paqueteNombre, numSaltadores, fechaStr = '', extraJumpers = 0, precioExtraJumper = 0, paquetesFirestore = []) => {
-  const { precio, tipoCobro } = getInfoPaquete(paqueteNombre, fechaStr, paquetesFirestore);
-  const saltadoresCount = parseInt(numSaltadores) || 0;
-
-  if (tipoCobro === 'por_saltador') {
-    return saltadoresCount * precio;
-  } else {
-    const extraCount = parseInt(extraJumpers) || 0;
-    const precioExtra = parseFloat(precioExtraJumper) || 0;
-    return precio + (extraCount * precioExtra);
-  }
+export const calcularCostoBasePaquete = (paqueteNombre, numSaltadores, fechaStr = '', extraJumpers = 0, precioExtraJumper = 0, paquetesFirestore = [], precios = PRECIOS_DEFECTO) => {
+  const { precio, tipoCobro } = getInfoPaquete(paqueteNombre, fechaStr, paquetesFirestore, precios);
+  return costoBaseConPrecio(precio, tipoCobro, numSaltadores, extraJumpers, precioExtraJumper);
 };
 
-// Estimación de recaudación contable (incluyendo extras, decoración y precio base manual)
-export const calcularTotalVenta = (ev, paquetesFirestore = []) => {
-  if (!ev) return 0;
-  let totalBase = 0;
-  if (ev.precioBaseManual !== undefined && ev.precioBaseManual !== null && ev.precioBaseManual !== '') {
-    totalBase = parseFloat(ev.precioBaseManual) || 0;
-  } else {
-    totalBase = calcularCostoBasePaquete(
-      ev.paquete,
-      ev.saltadores,
-      ev.fecha,
-      ev.saltadoresExtra,
-      ev.precioSaltadorExtra,
-      paquetesFirestore
-    );
+const costoBaseConPrecio = (precio, tipoCobro, numSaltadores, extraJumpers, precioExtraJumper) => {
+  const saltadoresCount = parseInt(numSaltadores) || 0;
+  if (tipoCobro === 'por_saltador') {
+    return saltadoresCount * precio;
   }
+  const extraCount = parseInt(extraJumpers) || 0;
+  const precioExtra = parseFloat(precioExtraJumper) || 0;
+  return precio + (extraCount * precioExtra);
+};
 
-  const totalExtras = ev.extras ? ev.extras.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
-  const totalDecoracion = (ev.decoracionTipo === 'Personalizada') ? (parseFloat(ev.decoracionMonto) || 0) : 0;
+const tienePrecioManual = (ev) =>
+  ev.precioBaseManual !== undefined && ev.precioBaseManual !== null && ev.precioBaseManual !== '';
 
-  // Calcular precio del pastel (VIP y Platinum incluyen pastel sin importar tamaño)
-  const infoP = getInfoPaquete(ev.paquete, ev.fecha, paquetesFirestore);
-  const totalPastel = calcularPrecioPastel(ev.pastel, ev.tamañoPastel, ev.paquete, infoP.paqueteDb);
+// Precio del paquete que aplica a una reservación: el congelado al venderla (si sigue con el
+// mismo paquete) o el del catálogo actual (eventos viejos o si se cambió de paquete).
+const infoPaqueteDeEvento = (ev, paquetesFirestore, precios) => {
+  const congelado = ev.preciosCongelados?.paquete;
+  if (congelado && congelado.nombre === ev.paquete) {
+    return {
+      precio: num(congelado.precio),
+      tipoCobro: congelado.tipoCobro || 'total',
+      paqueteDb: { incluyePastel: !!congelado.incluyePastel },
+      congelado: true,
+    };
+  }
+  return { ...getInfoPaquete(ev.paquete, ev.fecha, paquetesFirestore, precios), congelado: false };
+};
 
-  // PAQUETES DE COMIDA PARA ADULTOS
-  const costPaquete1 = (parseInt(ev.adultosPaquete1) || 0) * 180;
-  const costPaquete21 = (parseInt(ev.adultosPaquete21) || 0) * 220;
-  const costPaquete22 = (parseInt(ev.adultosPaquete22) || 0) * 220;
-  let costPaquete3 = 0;
-  if (ev.adultosPaquete3 === '100 Tacos') costPaquete3 = (parseInt(ev.adultosPaquete3Qty) || 1) * 1950;
-  else if (ev.adultosPaquete3 === '200 Tacos') costPaquete3 = (parseInt(ev.adultosPaquete3Qty) || 1) * 2650;
-  else if (ev.adultosPaquete3 === '300 Tacos') costPaquete3 = (parseInt(ev.adultosPaquete3Qty) || 1) * 3350;
+// Desglose completo del costo de una reservación. ÚNICO lugar donde se calcula el dinero de un
+// evento: lo usan el formulario, la edición, los abonos, las métricas, los reportes y el PDF.
+export const calcularDesglose = (ev, paquetesFirestore = [], preciosActuales = PRECIOS_DEFECTO) => {
+  const vacio = { base: 0, precioUnitario: 0, tipoCobro: 'total', baseManual: false, congelado: false, extras: 0, decoracion: 0, pastel: 0, pastelIncluido: false, adultos1: 0, adultos21: 0, adultos22: 0, tacos: 0, comidaAdultos: 0, total: 0, paqueteDb: null };
+  if (!ev) return vacio;
 
-  return totalBase + totalExtras + totalDecoracion + totalPastel + costPaquete1 + costPaquete21 + costPaquete22 + costPaquete3;
+  // Si la reservación congeló sus precios al venderse, se usan esos y no los actuales.
+  const fc = ev.preciosCongelados;
+  const precios = fc
+    ? combinarPrecios({ ...combinarPrecios(preciosActuales), pastel: fc.pastel, adultos: fc.adultos, tacos: fc.tacos })
+    : combinarPrecios(preciosActuales);
+
+  const info = infoPaqueteDeEvento(ev, paquetesFirestore, precios);
+  const baseManual = tienePrecioManual(ev);
+  const base = baseManual
+    ? (parseFloat(ev.precioBaseManual) || 0)
+    : costoBaseConPrecio(info.precio, info.tipoCobro, ev.saltadores, ev.saltadoresExtra, ev.precioSaltadorExtra);
+
+  const extras = ev.extras ? ev.extras.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
+  const decoracion = (ev.decoracionTipo === 'Personalizada') ? (parseFloat(ev.decoracionMonto) || 0) : 0;
+
+  const pastelIncluido = esPastelIncluido(ev.paquete, info.paqueteDb);
+  const pastel = calcularPrecioPastel(ev.pastel, ev.tamañoPastel, ev.paquete, info.paqueteDb, precios);
+
+  // Paquetes de comida para adultos
+  const adultos1 = (parseInt(ev.adultosPaquete1) || 0) * num(precios.adultos.paquete1);
+  const adultos21 = (parseInt(ev.adultosPaquete21) || 0) * num(precios.adultos.paquete21);
+  const adultos22 = (parseInt(ev.adultosPaquete22) || 0) * num(precios.adultos.paquete22);
+  const tacos = precios.tacos[ev.adultosPaquete3] !== undefined
+    ? (parseInt(ev.adultosPaquete3Qty) || 1) * num(precios.tacos[ev.adultosPaquete3])
+    : 0;
+  const comidaAdultos = adultos1 + adultos21 + adultos22 + tacos;
+
+  return {
+    base, precioUnitario: info.precio, tipoCobro: info.tipoCobro, baseManual, congelado: info.congelado,
+    extras, decoracion, pastel, pastelIncluido,
+    adultos1, adultos21, adultos22, tacos, comidaAdultos,
+    total: base + extras + decoracion + pastel + comidaAdultos,
+    paqueteDb: info.paqueteDb,
+  };
+};
+
+// Total de una reservación (ver calcularDesglose).
+export const calcularTotalVenta = (ev, paquetesFirestore = [], precios = PRECIOS_DEFECTO) =>
+  calcularDesglose(ev, paquetesFirestore, precios).total;
+
+// Precios a guardar en la reservación al crearla o al cambiarle el paquete, para que un cambio
+// posterior en el catálogo no altere lo ya vendido.
+export const congelarPrecios = (ev, paquetesFirestore = [], precios = PRECIOS_DEFECTO) => {
+  const p = combinarPrecios(precios);
+  const info = getInfoPaquete(ev.paquete, ev.fecha, paquetesFirestore, p);
+  return {
+    paquete: {
+      nombre: ev.paquete || '',
+      precio: info.precio,
+      tipoCobro: info.tipoCobro,
+      incluyePastel: esPastelIncluido(ev.paquete, info.paqueteDb),
+    },
+    pastel: p.pastel,
+    adultos: p.adultos,
+    tacos: p.tacos,
+    congeladoEn: Date.now(),
+  };
+};
+
+// Al editar: si la reservación ya tenía precios congelados y sigue con el mismo paquete, se
+// conservan; si cambió de paquete (o es un evento viejo sin congelar), se congelan los actuales.
+export const preciosParaGuardar = (evNuevo, evAnterior, paquetesFirestore = [], precios = PRECIOS_DEFECTO) => {
+  const anterior = evAnterior?.preciosCongelados;
+  if (anterior && anterior.paquete?.nombre === evNuevo.paquete) return anterior;
+  return congelarPrecios(evNuevo, paquetesFirestore, precios);
 };
 
 // Auxiliares para clasificación y visualización por Tipo de Evento / Paquete

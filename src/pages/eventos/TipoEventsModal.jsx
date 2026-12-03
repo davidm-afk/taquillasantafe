@@ -11,6 +11,7 @@ import {
   getTipoIcon
 } from './calculos';
 import EventDetailModal from './EventDetailModal';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Modal de Búsqueda y Gestión de Eventos por Tipo de Paquete
 const TipoEventsModal = ({
@@ -21,6 +22,7 @@ const TipoEventsModal = ({
   onAbonarEvent,
   onPrintEvent
 }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [groupMode, setGroupMode] = useState('familia'); // 'familia' (agrupado por tipo) | 'exacto' (por paquete exacto)
   const [selectedTipo, setSelectedTipo] = useState('');
   const [filterStatus, setFilterStatus] = useState('todos'); // 'todos', 'liquidado', 'anticipo', 'pendiente'
@@ -123,7 +125,7 @@ const TipoEventsModal = ({
       }
 
       map[tKey].count += 1;
-      const venta = calcularTotalVenta(ev, paquetesFirestore);
+      const venta = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
       const abonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
       map[tKey].totalVenta += venta;
       map[tKey].totalAbonado += abonado;
@@ -189,7 +191,7 @@ const TipoEventsModal = ({
         if (!matchesCliente && !matchesTel && !matchesFestejado && !matchesVendedor && !matchesPaquete && !matchesFechaAbono) return false;
       }
 
-      const totalEvento = calcularTotalVenta(ev, paquetesFirestore);
+      const totalEvento = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
       const totalAbonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
       const saldoRestante = Math.max(0, totalEvento - totalAbonado);
 
@@ -956,7 +958,7 @@ const TipoEventsModal = ({
                     Mostrando {eventosDelTipo.length} {eventosDelTipo.length === 1 ? 'evento de tipo' : 'eventos de tipo'} <strong>{selectedTipo}</strong>{getFiltroFechaLabel() ? ` (reservados en ${getFiltroFechaLabel()})` : ''}:
                   </div>
                   {eventosDelTipo.map(ev => {
-                    const totalEvento = calcularTotalVenta(ev, paquetesFirestore);
+                    const totalEvento = calcularTotalVenta(ev, catalogoEventos, preciosEventos);
                     const totalAbonado = ev.abonos ? ev.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
                     const saldoRestante = Math.max(0, totalEvento - totalAbonado);
                     const isLiquidado = saldoRestante <= 0;

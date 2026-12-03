@@ -8,13 +8,15 @@ import {
   paquetesEstandar,
   staffVendedores,
   esPastelIncluido,
-  calcularPrecioPastel,
-  getInfoPaquete,
-  calcularCostoBasePaquete
+  calcularDesglose,
+  calcularTotalVenta,
+  preciosParaGuardar
 } from './calculos';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Modal de Edición de Reservación
 const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestore, onClose }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   // Buscar si coincide con un paquete administrable en Firestore (por nombre exacto o case-insensitive)
   const paqueteEnFirestore = (paquetesFirestore || []).find(
     p => p.nombre === reservacion.paquete || p.nombre?.trim().toLowerCase() === (reservacion.paquete || '').trim().toLowerCase()
@@ -230,8 +232,10 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
         precioBaseManual: (manualPrecioBase !== '' && manualPrecioBase !== null && manualPrecioBase !== undefined) ? (parseFloat(manualPrecioBase) || 0) : null,
         saltadoresExtra: parseInt(saltadoresExtra) || 0,
         precioSaltadorExtra: parseFloat(precioSaltadorExtra) || 0,
-        costoTotal: totalEventoModal
       };
+      const reservacionActualizada = { ...reservacion, ...updateData };
+      updateData.preciosCongelados = preciosParaGuardar(reservacionActualizada, reservacion, catalogoEventos, preciosEventos);
+      updateData.costoTotal = calcularTotalVenta({ ...reservacionActualizada, preciosCongelados: updateData.preciosCongelados }, catalogoEventos, preciosEventos);
       await updateDoc(doc(db, 'reservaciones', reservacion.id), updateData);
       alert("¡Reservación actualizada correctamente en la base de datos!");
       onClose();
@@ -264,32 +268,23 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
   };
 
-  const infoPaqueteModal = getInfoPaquete(paquete, getFechaCalculoModal(), paquetesFirestore);
-  const precioCalculadoModal = calcularCostoBasePaquete(
-    paquete,
-    saltadores,
-    getFechaCalculoModal(),
-    saltadoresExtra,
-    precioSaltadorExtra,
-    paquetesFirestore
-  );
-
-  const totalExtrasModal = extras.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0);
-  const totalDecoracionModal = (decoracionTipo === 'Personalizada') ? (parseFloat(decoracionMonto) || 0) : 0;
-  const finalBaseModal = (manualPrecioBase !== '' && manualPrecioBase !== null && manualPrecioBase !== undefined) ? (parseFloat(manualPrecioBase) || 0) : precioCalculadoModal;
-
-  // Calcular precio del pastel en el modal (VIP y Platinum siempre incluyen pastel sin costo)
-  const totalPastelModal = calcularPrecioPastel(pastel, tamañoPastel, paquete, infoPaqueteModal.paqueteDb);
-
-  const costPaquete1Modal = (parseInt(adultosPaquete1) || 0) * 180;
-  const costPaquete21Modal = (parseInt(adultosPaquete21) || 0) * 220;
-  const costPaquete22Modal = (parseInt(adultosPaquete22) || 0) * 220;
-  let costPaquete3Modal = 0;
-  if (adultosPaquete3 === '100 Tacos') costPaquete3Modal = (parseInt(adultosPaquete3Qty) || 1) * 1950;
-  else if (adultosPaquete3 === '200 Tacos') costPaquete3Modal = (parseInt(adultosPaquete3Qty) || 1) * 2650;
-  else if (adultosPaquete3 === '300 Tacos') costPaquete3Modal = (parseInt(adultosPaquete3Qty) || 1) * 3350;
-
-  const totalEventoModal = finalBaseModal + totalExtrasModal + totalDecoracionModal + totalPastelModal + costPaquete1Modal + costPaquete21Modal + costPaquete22Modal + costPaquete3Modal;
+  // Costo mostrado: mismo cálculo que se guarda (calcularDesglose), con el precio congelado de la
+  // reservación si sigue con el mismo paquete.
+  const paqueteFinalModal = paquete === 'Otro (Elegir manualmente)' ? customPaquete.trim() : paquete;
+  const borradorModal = {
+    paquete: paqueteFinalModal, fecha: getFechaCalculoModal(), saltadores, saltadoresExtra, precioSaltadorExtra,
+    precioBaseManual: (manualPrecioBase !== '' && manualPrecioBase !== null && manualPrecioBase !== undefined) ? manualPrecioBase : null,
+    extras, decoracionTipo, decoracionMonto, pastel, tamañoPastel,
+    adultosPaquete1, adultosPaquete21, adultosPaquete22, adultosPaquete3, adultosPaquete3Qty,
+    preciosCongelados: reservacion.preciosCongelados,
+  };
+  const desgloseModal = calcularDesglose(borradorModal, catalogoEventos, preciosEventos);
+  const infoPaqueteModal = { precio: desgloseModal.precioUnitario, tipoCobro: desgloseModal.tipoCobro, paqueteDb: desgloseModal.paqueteDb };
+  // Costo base calculado sin el precio manual (para mostrarlo y como punto de partida al editarlo)
+  const precioCalculadoModal = calcularDesglose({ ...borradorModal, precioBaseManual: null }, catalogoEventos, preciosEventos).base;
+  const totalExtrasModal = desgloseModal.extras;
+  const totalPastelModal = desgloseModal.pastel;
+  const totalEventoModal = desgloseModal.total;
 
   return (
     <div className="modal-overlay" style={{ display: 'flex', position: 'fixed', zIndex: 1000, left: 0, top: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', overflowY: 'auto', padding: '20px' }}>
@@ -371,7 +366,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                 </div>
               </div>
               {(() => {
-                const paqueteDb = (window.PRODUCTOS_GLOBALES || []).find(p => p.nombre === paquete);
+                const paqueteDb = catalogoEventos.find(p => p.nombre === paquete);
                 if (paqueteDb && paqueteDb.tipoCobro === 'por_saltador') return null;
                 return (
                   <div style={{ display: 'flex', gap: '10px' }}>
@@ -475,7 +470,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                 <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 'bold' }}>
                   🎈 Decoración
                   {(() => {
-                    const pDb = (window.PRODUCTOS_GLOBALES || []).find(p => p.nombre === paquete);
+                    const pDb = catalogoEventos.find(p => p.nombre === paquete);
                     return (pDb && pDb.incluyeDecoracion) ? ' (Incluida en el Paquete)' : '';
                   })()}
                 </label>

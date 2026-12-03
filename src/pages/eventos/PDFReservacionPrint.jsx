@@ -3,22 +3,21 @@ import {
   formatFecha,
   getDiaSemanaLabel,
   getPrimerAbonoInfo,
-  esPastelIncluido,
-  calcularPrecioPastel,
-  calcularCostoBasePaquete,
-  calcularTotalVenta
+  calcularDesglose
 } from './calculos';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente de Impresión A4 de Reservación (PDF)
 const PDFReservacionPrint = ({ event }) => {
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   if (!event) return null;
 
-  const totalBase = (event.precioBaseManual !== undefined && event.precioBaseManual !== null && event.precioBaseManual !== '')
-    ? (parseFloat(event.precioBaseManual) || 0)
-    : calcularCostoBasePaquete(event.paquete, event.saltadores, event.fecha, event.saltadoresExtra, event.precioSaltadorExtra);
+  // Cada renglón del PDF sale del mismo desglose que el total (antes tenía sus propios precios).
+  const desglose = calcularDesglose(event, catalogoEventos, preciosEventos);
+  const totalBase = desglose.base;
 
   const totalAbonado = event.abonos ? event.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
-  const totalEvento = calcularTotalVenta(event);
+  const totalEvento = desglose.total;
   const saldoRestante = Math.max(0, totalEvento - totalAbonado);
   const diaSemana = getDiaSemanaLabel(event.fecha);
 
@@ -311,7 +310,7 @@ const PDFReservacionPrint = ({ event }) => {
                   <td style={{ padding: '3px 0' }}>{event.adultosPaquete1}</td>
                   <td style={{ padding: '3px 0' }}>Paquete 1 Comida Adultos (2 Rebanadas Pizza, Agua, Pastel)</td>
                   <td style={{ padding: '3px 0', textAlign: 'right' }}>
-                    ${(event.adultosPaquete1 * 180).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${desglose.adultos1.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
               )}
@@ -320,7 +319,7 @@ const PDFReservacionPrint = ({ event }) => {
                   <td style={{ padding: '3px 0' }}>{event.adultosPaquete21}</td>
                   <td style={{ padding: '3px 0' }}>Paquete 2.1 Comida Adultos (Hamburguesa, Agua, Pastel)</td>
                   <td style={{ padding: '3px 0', textAlign: 'right' }}>
-                    ${(event.adultosPaquete21 * 220).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${desglose.adultos21.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
               )}
@@ -329,7 +328,7 @@ const PDFReservacionPrint = ({ event }) => {
                   <td style={{ padding: '3px 0' }}>{event.adultosPaquete22}</td>
                   <td style={{ padding: '3px 0' }}>Paquete 2.2 Comida Adultos (Boneless, Agua, Pastel)</td>
                   <td style={{ padding: '3px 0', textAlign: 'right' }}>
-                    ${(event.adultosPaquete22 * 220).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${desglose.adultos22.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
               )}
@@ -338,7 +337,7 @@ const PDFReservacionPrint = ({ event }) => {
                   <td style={{ padding: '3px 0' }}>{event.adultosPaquete3Qty || 1}</td>
                   <td style={{ padding: '3px 0' }}>Paquete 3 Adultos ({event.adultosPaquete3 === '100 Tacos' ? '100 Tacos de Canasta + 4 Refrescos 2L' : event.adultosPaquete3 === '200 Tacos' ? '200 Tacos de Canasta + 6 Refrescos 2L' : '300 Tacos de Canasta + 6 Refrescos 2L'})</td>
                   <td style={{ padding: '3px 0', textAlign: 'right' }}>
-                    ${((event.adultosPaquete3Qty || 1) * (event.adultosPaquete3 === '100 Tacos' ? 1950 : event.adultosPaquete3 === '200 Tacos' ? 2650 : 3350)).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${desglose.tacos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
               )}
@@ -352,9 +351,8 @@ const PDFReservacionPrint = ({ event }) => {
                 </tr>
               )}
               {event.pastel && event.pastel !== 'Sin definir' && (() => {
-                const paqueteDb = (window.PRODUCTOS_GLOBALES || []).find(p => p.nombre === event.paquete);
-                const precioPastel = calcularPrecioPastel(event.pastel, event.tamañoPastel, event.paquete, paqueteDb);
-                const esGratis = esPastelIncluido(event.paquete, paqueteDb);
+                const precioPastel = desglose.pastel;
+                const esGratis = desglose.pastelIncluido;
 
                 return (
                   <tr>

@@ -2,12 +2,15 @@ import {
   formatFecha,
   getDiaSemanaLabel,
   getPrimerAbonoInfo,
-  calcularTotalVenta
+  calcularDesglose
 } from './calculos';
+import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Interno para Detalle de Evento Ficha Técnica
 const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint }) => {
-  const totalEvento = calcularTotalVenta(event);
+  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
+  const desglose = calcularDesglose(event, catalogoEventos, preciosEventos);
+  const totalEvento = desglose.total;
   const totalAbonado = event.abonos ? event.abonos.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0) : 0;
   const saldoRestante = Math.max(0, totalEvento - totalAbonado);
 
@@ -78,12 +81,12 @@ const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint }) => {
               <div><strong>Pizza:</strong> {Array.isArray(event.pizza) ? (event.pizza.length > 0 ? event.pizza.join(', ') : 'Pendiente') : (event.pizza && event.pizza !== 'Sin definir' ? event.pizza : 'Pendiente')}</div>
               <div><strong>Agua:</strong> {Array.isArray(event.agua) ? (event.agua.length > 0 ? event.agua.join(', ') : 'Pendiente') : (event.agua && event.agua !== 'Sin definir' ? event.agua : 'Pendiente')}</div>
               <div><strong>Pastel sabor:</strong> {event.pastel && event.pastel !== 'Sin definir' ? event.pastel : 'Pendiente'}</div>
-              {event.adultosPaquete1 > 0 && <div><strong>Paq. 1 Adultos:</strong> {event.adultosPaquete1} pzas (${(event.adultosPaquete1 * 180).toLocaleString('es-MX')})</div>}
-              {event.adultosPaquete21 > 0 && <div><strong>Paq. 2.1 Adultos (Hamburguesa):</strong> {event.adultosPaquete21} pzas (${(event.adultosPaquete21 * 220).toLocaleString('es-MX')})</div>}
-              {event.adultosPaquete22 > 0 && <div><strong>Paq. 2.2 Adultos (Boneless):</strong> {event.adultosPaquete22} pzas (${(event.adultosPaquete22 * 220).toLocaleString('es-MX')})</div>}
+              {event.adultosPaquete1 > 0 && <div><strong>Paq. 1 Adultos:</strong> {event.adultosPaquete1} pzas (${desglose.adultos1.toLocaleString('es-MX')})</div>}
+              {event.adultosPaquete21 > 0 && <div><strong>Paq. 2.1 Adultos (Hamburguesa):</strong> {event.adultosPaquete21} pzas (${desglose.adultos21.toLocaleString('es-MX')})</div>}
+              {event.adultosPaquete22 > 0 && <div><strong>Paq. 2.2 Adultos (Boneless):</strong> {event.adultosPaquete22} pzas (${desglose.adultos22.toLocaleString('es-MX')})</div>}
               {event.adultosPaquete3 && event.adultosPaquete3 !== 'Sin definir' && (
                 <div>
-                  <strong>Paq. 3 Adultos ({event.adultosPaquete3}):</strong> {event.adultosPaquete3Qty || 1} paq. (${((event.adultosPaquete3Qty || 1) * (event.adultosPaquete3 === '100 Tacos' ? 1950 : event.adultosPaquete3 === '200 Tacos' ? 2650 : 3350)).toLocaleString('es-MX')})
+                  <strong>Paq. 3 Adultos ({event.adultosPaquete3}):</strong> {event.adultosPaquete3Qty || 1} paq. (${desglose.tacos.toLocaleString('es-MX')})
                 </div>
               )}
             </div>

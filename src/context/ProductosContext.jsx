@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { db } from '../config/firebase';
 import {
-  collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc
+  collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, setDoc
 } from 'firebase/firestore';
 
 const ProductosContext = createContext();
@@ -9,6 +9,29 @@ const ProductosContext = createContext();
 export const ProductosProvider = ({ children }) => {
   const [productos, setProductos] = useState([]);
   const [loadingProductos, setLoadingProductos] = useState(true);
+  // Precios configurables que no son productos (pastel, comida de adultos, respaldo de VIP...).
+  // null = no se ha configurado nada y se usan los precios por defecto.
+  const [configPrecios, setConfigPrecios] = useState(null);
+  // Listas configurables (por ejemplo, vendedores de eventos). null = valores por defecto.
+  const [configListas, setConfigListas] = useState(null);
+
+  useEffect(() => {
+    const unsubPrecios = onSnapshot(doc(db, 'configuracion', 'precios'),
+      (snap) => setConfigPrecios(snap.exists() ? snap.data() : null),
+      (err) => console.error('Error al escuchar configuracion/precios:', err));
+    const unsubListas = onSnapshot(doc(db, 'configuracion', 'listas'),
+      (snap) => setConfigListas(snap.exists() ? snap.data() : null),
+      (err) => console.error('Error al escuchar configuracion/listas:', err));
+    return () => { unsubPrecios(); unsubListas(); };
+  }, []);
+
+  const guardarConfigPrecios = useCallback(async (precios) => {
+    await setDoc(doc(db, 'configuracion', 'precios'), { ...precios, actualizado: Date.now() });
+  }, []);
+
+  const guardarConfigListas = useCallback(async (listas) => {
+    await setDoc(doc(db, 'configuracion', 'listas'), { ...listas, actualizado: Date.now() }, { merge: true });
+  }, []);
 
   // Escucha en tiempo real la colección 'productos'
   useEffect(() => {
@@ -69,7 +92,8 @@ export const ProductosProvider = ({ children }) => {
       productos, loadingProductos,
       agregarProducto, editarProducto, toggleActivo, eliminarProducto,
       reordenarProductos,
-      getByArea, getActivos
+      getByArea, getActivos,
+      configPrecios, guardarConfigPrecios, configListas, guardarConfigListas
     }}>
       {children}
     </ProductosContext.Provider>
