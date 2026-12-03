@@ -1,45 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Sidebar from '../components/Sidebar';
 import { db } from '../config/firebase';
-import { doc, getDoc, setDoc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
 import { Search, Save, Calendar, ChevronLeft, ChevronRight, AlertCircle, CheckCircle } from 'lucide-react';
-
-const ALL_PRODUCTS = [
-  "Nuggets", "Chiken tenders", "Boneless", "Dedos de queso", "Carne para hamburguesa",
-  "Pan para hamburguesa", "Queso amarillo", "Pizza Congelada", "Queso", "Pepperoni",
-  "Papas a la francesa", "Salchichas", "Pan hot dogs", "Maíz Palomero Schettino", "Papas Ojuela",
-  "Frozen Fresas Con Crema", "Frozen Fruta Del Dragón", "Frozen Fruit Circle",
-  "Frozen Cookies And Cream", "Frozen Ositos", "Frozen Algodón De Azúcar",
-  "Coca Cola Original", "Coca Cola Zero", "Coca Cola Light", "Sprite", "Mundet", "Fresca",
-  "Fanta", "Delaware Punch", "Fuze Tea", "Powerade sabores", "Jugo del Valle", "Garrafon 19 lt",
-  "Agua Ciel 600 ml", "Topo chico", "salsa valentina", "salsa maggi", "salsa chamoy",
-  "Aceite", "Gomita Mango Enchilada", "Gomita pandita", "Gomita frituta", "Gomita lombriz",
-  "Gomita lombriz azucarada", "Gomita lombriz enchilada", "Cacahuate enchilado",
-  "Cacahuate salado", "Cacahuate japones", "Miguelito", "Plato para Pizza", "Plato Pastelero",
-  "Cuchara desechables", "Tenedores desechables", "Paquete Servilletas", "Toallas Sanitas",
-  "Toalla de Papel Marli", "Papel Higiénico Marli", "Papel encerado", "Cloro",
-  "Jabón para Manos", "Salvo Líquido Trastes", "Fabuloso Lavanda", "Aromatizante Glade",
-  "Servibolsa Extra Jumbo", "Servibolsa Grande", "Fibra de trastes", "Vaso coleccionable SZ",
-  "Charola de carton", "Vaso desechable 1Lt", "Vaso desechable 0.5Lt", "Vaso desechable 6OZ",
-  "Vaso condimentero", "Vaso Frozen"
-];
-
-const getCategory = (name) => {
-  const food = ["Nuggets", "Chiken tenders", "Boneless", "Dedos de queso", "Carne para hamburguesa", "Pan para hamburguesa", "Queso amarillo", "Pizza Congelada", "Queso", "Pepperoni", "Papas a la francesa", "Salchichas", "Pan hot dogs", "Maíz Palomero Schettino", "Papas Ojuela", "Aceite"];
-  const frozen = ["Frozen Fresas Con Crema", "Frozen Fruta Del Dragón", "Frozen Fruit Circle", "Frozen Cookies And Cream", "Frozen Ositos", "Frozen Algodón De Azúcar"];
-  const drinks = ["Coca Cola Original", "Coca Cola Zero", "Coca Cola Light", "Sprite", "Mundet", "Fresca", "Fanta", "Delaware Punch", "Fuze Tea", "Powerade sabores", "Jugo del Valle", "Garrafon 19 lt", "Agua Ciel 600 ml", "Topo chico"];
-  const candy = ["Gomita Mango Enchilada", "Gomita pandita", "Gomita frituta", "Gomita lombriz", "Gomita lombriz azucarada", "Gomita lombriz enchilada", "Cacahuate enchilado", "Cacahuate salado", "Cacahuate japones", "Miguelito", "salsa valentina", "salsa maggi", "salsa chamoy"];
-  const disposable = ["Plato para Pizza", "Plato Pastelero", "Cuchara desechables", "Tenedores desechables", "Paquete Servilletas", "Vaso coleccionable SZ", "Charola de carton", "Vaso desechable 1Lt", "Vaso desechable 0.5Lt", "Vaso desechable 6OZ", "Vaso condimentero", "Vaso Frozen"];
-  const cleaning = ["Toallas Sanitas", "Toalla de Papel Marli", "Papel Higiénico Marli", "Papel encerado", "Cloro", "Jabón para Manos", "Salvo Líquido Trastes", "Fabuloso Lavanda", "Aromatizante Glade", "Servibolsa Extra Jumbo", "Servibolsa Grande", "Fibra de trastes"];
-
-  if (food.includes(name)) return "Alimentos";
-  if (frozen.includes(name)) return "Frozen";
-  if (drinks.includes(name)) return "Bebidas";
-  if (candy.includes(name)) return "Dulces y Salsas";
-  if (disposable.includes(name)) return "Desechables";
-  if (cleaning.includes(name)) return "Insumos y Limpieza";
-  return "Otros";
-};
+import { INSUMOS, CATEGORIAS_INSUMOS, getCategoriaInsumo, CAMPOS_INVENTARIO, calcularFinal, filaInicial, nombresInsumos } from '../data/insumos';
 
 const getLocalTodayStr = () => {
   const today = new Date();
@@ -77,7 +41,7 @@ const Inventario = () => {
         if (docSnap.exists()) {
           const data = docSnap.data().productos || {};
           const merged = {};
-          ALL_PRODUCTS.forEach(p => {
+          nombresInsumos(data).forEach(p => {
             if (data[p]) {
               merged[p] = {
                 inicial: data[p].inicial !== undefined ? parseInt(data[p].inicial) || 0 : 0,
@@ -109,18 +73,8 @@ const Inventario = () => {
           }
 
           const initialized = {};
-          ALL_PRODUCTS.forEach(p => {
-            const prevFinal = previousProducts[p]?.final !== undefined 
-              ? parseInt(previousProducts[p].final) || 0 
-              : 0;
-            initialized[p] = {
-              inicial: prevFinal,
-              entrada: 0,
-              merma: 0,
-              cortesia: 0,
-              venta: 0,
-              final: prevFinal
-            };
+          nombresInsumos(previousProducts).forEach(p => {
+            initialized[p] = filaInicial(previousProducts[p]);
           });
           setProductos(initialized);
           setLoadedProducts(JSON.parse(JSON.stringify(initialized)));
@@ -136,33 +90,36 @@ const Inventario = () => {
     fetchInventory();
   }, [selectedDate]);
 
-  // Save changes to Firestore
+  // Guardar: dentro de una transacción se leen los valores ACTUALES de la base y solo se
+  // sobrescriben los campos que el usuario editó en pantalla. Antes se guardaba la tabla
+  // completa tal como se cargó, y se perdían las ventas registradas mientras estaba abierta.
   const handleSave = async () => {
     setSaving(true);
     setError(null);
     setSuccessMsg('');
     try {
-      // Limpiar los valores antes de guardar en Firestore (asegurar que sean números enteros)
-      const cleanedProductos = {};
-      Object.keys(productos).forEach(name => {
-        const p = productos[name];
-        cleanedProductos[name] = {
-          inicial: parseInt(p.inicial) || 0,
-          entrada: parseInt(p.entrada) || 0,
-          merma: parseInt(p.merma) || 0,
-          cortesia: parseInt(p.cortesia) || 0,
-          venta: parseInt(p.venta) || 0,
-          final: parseInt(p.final) || 0
-        };
-      });
-
       const docRef = doc(db, 'inventario', selectedDate);
-      await setDoc(docRef, {
-        fecha: selectedDate,
-        productos: cleanedProductos
+      const guardado = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(docRef);
+        const actuales = snap.exists() ? (snap.data().productos || {}) : {};
+        const resultado = { ...actuales };
+        Object.keys(productos).forEach(name => {
+          const enPantalla = productos[name] || {};
+          const cargado = loadedProducts[name] || {};
+          const base = actuales[name] || cargado;
+          const fila = {};
+          CAMPOS_INVENTARIO.forEach(campo => {
+            const editado = (parseInt(enPantalla[campo]) || 0) !== (parseInt(cargado[campo]) || 0);
+            fila[campo] = parseInt(editado ? enPantalla[campo] : base[campo]) || 0;
+          });
+          fila.final = calcularFinal(fila);
+          resultado[name] = fila;
+        });
+        tx.set(docRef, { fecha: selectedDate, productos: resultado });
+        return resultado;
       });
-      setProductos(cleanedProductos);
-      setLoadedProducts(JSON.parse(JSON.stringify(cleanedProductos)));
+      setProductos(guardado);
+      setLoadedProducts(JSON.parse(JSON.stringify(guardado)));
       setSuccessMsg('¡Inventario guardado correctamente!');
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err) {
@@ -250,16 +207,14 @@ const Inventario = () => {
   }, [productos]);
 
   // Categories definition
-  const categories = ['Todos', 'Bebidas', 'Alimentos', 'Frozen', 'Dulces y Salsas', 'Desechables', 'Insumos y Limpieza'];
+  const categories = CATEGORIAS_INSUMOS;
 
   // Filtered products list
-  const filteredProductsList = useMemo(() => {
-    return ALL_PRODUCTS.filter(name => {
-      const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory = activeCategory === 'Todos' || getCategory(name) === activeCategory;
-      return matchesSearch && matchesCategory;
-    });
-  }, [searchQuery, activeCategory]);
+  const filteredProductsList = nombresInsumos(productos).filter(name => {
+    const matchesSearch = name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = activeCategory === 'Todos' || getCategoriaInsumo(name) === activeCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
@@ -440,7 +395,7 @@ const Inventario = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '20px' }}>
           <div className="neu-box" style={{ padding: '15px', display: 'flex', flexDirection: 'column', alignItems: 'center', borderLeft: '4px solid var(--accent-blue)' }}>
             <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>PRODUCTOS LISTADOS</span>
-            <span style={{ fontSize: '1.8rem', fontWeight: 'bold', marginTop: '5px' }}>{filteredProductsList.length} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ {ALL_PRODUCTS.length}</span></span>
+            <span style={{ fontSize: '1.8rem', fontWeight: 'bold', marginTop: '5px' }}>{filteredProductsList.length} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>/ {INSUMOS.length}</span></span>
           </div>
           <div className="neu-box" style={{ padding: '15px', display: 'flex', flexDirection: 'column', alignItems: 'center', borderLeft: '4px solid var(--accent-success)' }}>
             <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>TOTAL ENTRADAS</span>
@@ -507,7 +462,7 @@ const Inventario = () => {
                       <td style={{ padding: '12px 15px', fontWeight: '600' }}>
                         <div>{name}</div>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', backgroundColor: 'rgba(0,0,0,0.05)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>
-                          {getCategory(name)}
+                          {getCategoriaInsumo(name)}
                         </span>
                       </td>
 
