@@ -4047,19 +4047,21 @@ const AbonarLiquidarModal = ({ reservacion, paquetesFirestore = [], onClose, use
       alert(`El monto ingresado ($${monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) supera al saldo restante del evento ($${saldoRestante.toLocaleString('es-MX', { minimumFractionDigits: 2 })}).`);
       return;
     }
+    // Validar la tarjeta ANTES de marcar "Guardando...": antes se validaba después y el
+    // botón se quedaba bloqueado en "Guardando..." hasta cerrar el modal.
+    if (metodoPago === 'Tarjeta' && !tipoTarjeta) {
+      alert("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
+      return;
+    }
+    if (submitting) return;
 
     setSubmitting(true);
-    
+
     // Generar Folio
     const fechaPagoLimpia = fechaAbono.trim().replace(/[\/\-]/g, '');
     const fechaRevLimpia = limpiarFechaReservacion(reservacion.fecha);
     const randomNum = Math.floor(100 + Math.random() * 900);
     const folio = `${fechaPagoLimpia}-${fechaRevLimpia}-${randomNum}`;
-
-    if (metodoPago === 'Tarjeta' && !tipoTarjeta) {
-      alert("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
-      return;
-    }
 
     const nuevoAbono = {
       folio,
