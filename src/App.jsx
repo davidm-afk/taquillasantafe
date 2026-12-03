@@ -14,6 +14,7 @@ import Inventario from './pages/Inventario';
 import Waiver from './pages/Waiver';
 import ThemeToggle from './components/ThemeToggle';
 import AmbienteBanner from './components/AmbienteBanner';
+import CuentasCompartidasProvider from './context/CuentasCompartidasProvider';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user } = useAuth();
@@ -27,7 +28,7 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<Login />} />
       <Route path="/taquilla" element={<ProtectedRoute allowedRoles={['Taquilla']}><PosTaquilla /></ProtectedRoute>} />
-      <Route path="/cafeteria" element={<ProtectedRoute allowedRoles={['Cafeteria']}><PosCafeteria /></ProtectedRoute>} />
+      <Route path="/cafeteria" element={<ProtectedRoute allowedRoles={['Cafeteria']}><CuentasCompartidasProvider area="Cafeteria"><PosCafeteria /></CuentasCompartidasProvider></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDashboard /></ProtectedRoute>} />
       <Route path="/admin/inventario" element={<ProtectedRoute allowedRoles={['Admin']}><AdminInventario /></ProtectedRoute>} />
       <Route path="/eventos" element={<ProtectedRoute allowedRoles={['Eventos']}><Eventos /></ProtectedRoute>} />

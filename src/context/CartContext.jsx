@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 
-const CartContext = createContext();
+export const CartContext = createContext();
 
 // Una línea del carrito se identifica por nombre Y precio. Antes solo por nombre, y un
 // producto de precio abierto (Locker $50 y luego $80) se cobraba como 2 × $50.
