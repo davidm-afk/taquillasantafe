@@ -134,6 +134,11 @@ const ReimpresionModal = ({ area, onClose, user = {} }) => {
               <div style={{ fontSize: '10px', margin: '2px 0 6px 0' }}>
                 <span>CAJERO: <strong style={{ textTransform: 'uppercase' }}>{selectedVenta.cajero || 'Desconocido'}</strong></span>
               </div>
+              {selectedVenta.cliente?.nombre && (
+                <div style={{ fontSize: '10px', margin: '0 0 6px 0' }}>
+                  <span>CLIENTE: <strong style={{ textTransform: 'uppercase' }}>{selectedVenta.cliente.nombre}</strong></span>
+                </div>
+              )}
               <div style={{ borderBottom: '1px solid #444', margin: '6px 0' }} />
               <div style={{ fontSize: '10px', maxHeight: '140px', overflowY: 'auto' }}>
                 {(selectedVenta.cart || [{ nombre: selectedVenta.entradas || selectedVenta.productos || 'Productos (Versión Antigua)', qty: 1, precio: selectedVenta.total }]).map((item, i) => (
@@ -151,6 +156,12 @@ const ReimpresionModal = ({ area, onClose, user = {} }) => {
               <div style={{ fontSize: '9.5px', color: '#333' }}>
                 <span>Forma de Pago: <strong style={{ textTransform: 'uppercase' }}>{selectedVenta.tipoTarjeta ? `TARJETA ${selectedVenta.tipoTarjeta}` : (selectedVenta.metodoPago || 'Efectivo')}</strong></span>
               </div>
+              {selectedVenta.exitTimestamp && (
+                <div style={{ textAlign: 'center', marginTop: '10px', borderTop: '1px dashed #666', paddingTop: '6px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 'bold' }}>HORA DE SALIDA:</div>
+                  <div style={{ fontSize: '26px', fontWeight: 'bold', letterSpacing: '1px' }}>{horaParaTicket(selectedVenta.exitTimestamp)}</div>
+                </div>
+              )}
             </div>
 
             <button 

@@ -20,7 +20,12 @@ import ConexionBanner from './components/ConexionBanner';
 import CuentasCompartidasProvider from './context/CuentasCompartidasProvider';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
-  const { user } = useAuth();
+  const { user, cargando } = useAuth();
+  // Al recargar la página, Firebase tarda un momento en restaurar la sesión: se espera
+  // en lugar de mandar al login (y de ahí al inicio del área).
+  if (cargando) {
+    return <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>Cargando...</div>;
+  }
   if (!user) return <Navigate to="/" />;
   if (allowedRoles && !allowedRoles.includes(user.rol)) return <Navigate to="/" />;
   return children;

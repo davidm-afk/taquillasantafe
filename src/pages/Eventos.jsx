@@ -2012,7 +2012,8 @@ const Eventos = () => {
         <CobranzaModal
           eventosReservados={eventosReservados}
           onClose={() => setShowCobranza(false)}
-          onAbonar={(ev) => setAbonosReservacion(ev)}
+          // Se cierra la cobranza para que la ventana del abono quede al frente.
+          onAbonar={(ev) => { setShowCobranza(false); setAbonosReservacion(ev); }}
         />
       )}
 

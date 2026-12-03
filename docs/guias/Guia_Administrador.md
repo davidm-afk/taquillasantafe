@@ -1,0 +1,245 @@
+# Guía del Administrador · SkyZone POS Santa Fe
+
+Cómo funciona el sistema completo y qué hace el usuario **Admin**: revisar ventas, cerrar cajas, administrar productos y precios, consultar las responsivas (waivers) y cambiar contraseñas.
+
+> Las capturas son de la versión de pruebas, con datos de ejemplo. En el sistema real verás tus propios datos.
+
+---
+
+## 1. El sistema en una página
+
+El punto de venta tiene **cinco usuarios**, uno por área. Cada caja entra con el usuario de su área:
+
+| Usuario | Para qué sirve | Pantalla |
+|---|---|---|
+| **Taquilla** | Vender entradas y adicionales; cobrar a los clientes que firmaron la responsiva | Taquilla |
+| **Cafetería** | Vender alimentos y bebidas; cuentas abiertas por mesa | Cafetería |
+| **Eventos** | Reservaciones de fiestas, abonos y cobranza | Eventos & Fiestas |
+| **Waiver** | Kiosco táctil donde el cliente se registra y firma la responsiva | Registro y responsiva |
+| **Admin** | Todo lo anterior se revisa aquí: ventas, cierres, productos, waivers y contraseñas | Resumen de ventas |
+
+Cómo se conecta todo:
+
+1. El cliente se registra y firma en el **kiosco** (usuario Waiver).
+2. Aparece en la columna **Clientes registrados** de Taquilla. Taquilla le cobra y el ticket sale a su nombre, con la **hora de salida** en grande.
+3. Cada venta (Taquilla, Cafetería y abonos de Eventos) recibe un **folio consecutivo**: `T-000123`, `C-000045`, `E-000012`.
+4. Las ventas de Cafetería **descuentan inventario** solas, según la receta de cada producto.
+5. Admin ve todo en tiempo real y, al final del día, **cierra cada caja**.
+
+**Versión:** abajo a la izquierda de cada caja aparece la versión del sistema (por ejemplo `v1.3.0`). Después de una actualización, todas las cajas deben mostrar la misma; si alguna no, recárgala con **Ctrl + F5**.
+
+---
+
+## 2. Entrar y salir
+
+![Pantalla de inicio de sesión](img/01-login.png)
+
+1. En **Usuario** elige **Admin (Admin)**.
+2. Escribe la contraseña y presiona **Entrar al sistema**.
+3. Para salir, usa **Salir** (arriba a la derecha del panel).
+
+- La sesión queda abierta en esa computadora aunque se cierre el navegador. **Cierra sesión** si dejas la computadora.
+- Para entrar se necesita internet.
+- Si la contraseña es incorrecta varias veces seguidas, el sistema pide esperar unos minutos.
+
+---
+
+## 3. Panel de Admin (Resumen de ventas)
+
+![Panel de Admin](img/admin-panel.png)
+
+Arriba están los botones de las otras secciones de Admin:
+
+- **📦 Inventario de Artículos:** productos y precios (sección 5).
+- **📝 Waiver:** registros de la responsiva (sección 7).
+- **🔑 Contraseñas:** contraseñas de cada usuario (sección 8).
+
+### Cajas del día
+
+Cada área tiene su tarjeta (**Caja Taquilla**, **Caja Cafetería**, **Caja Eventos**) con lo cobrado hoy por forma de pago: efectivo, AMEX, VISA, MASTERCARD, transferencia y link de pago/CLIP. El letrero dice si la caja está **Abierta** o **Cerrada**.
+
+### Ganancias globales del día
+
+Suma de las tres áreas por forma de pago y el **gran total del día**.
+
+### Fecha y área
+
+Debajo eliges la **fecha** y el **área** que quieres revisar. Se muestran:
+
+- **Taquilla:** entradas vendidas, adicionales, calcetas por talla e **Invitados activos** (quién sigue dentro del parque y a qué hora sale).
+- **Cafetería:** artículos vendidos.
+- **Registro de ventas del día:** cada venta con su folio, cajero, detalle, forma de pago y total.
+
+![Registro de ventas](img/admin-ventas.png)
+
+### Editar o borrar una venta
+
+- **✏️ Editar** corrige el cajero, el detalle, el total, la forma de pago (efectivo, tarjeta con su marca o pago mixto) y la hora de salida.
+- **🗑️ Borrar** elimina la venta. Si era un abono de Eventos, también se quita de la reservación.
+
+![Editar una venta](img/admin-editar-venta.png)
+
+> Borrar no se puede deshacer. Úsalo solo para ventas registradas por error.
+
+---
+
+## 4. Cerrar una caja
+
+1. En la tarjeta de la caja presiona **Cerrar Caja**.
+2. Cuenta los billetes y monedas y escribe cuántos hay de cada uno. El sistema suma el **total contado**.
+3. Presiona **Siguiente**, revisa el resumen y confirma.
+4. Se descarga el **PDF del corte**: ventas por forma de pago, marcas de tarjeta, CLIP, conteo de billetes y monedas, y el folio de cada venta.
+
+![Cierre de caja](img/admin-cerrar-caja.png)
+
+- Solo se puede cerrar con la **fecha de hoy** en el panel.
+- **Reabrir Caja** vuelve a abrirla (por ejemplo, si llegó un cliente tarde). El cierre anterior no se borra: queda en el historial y se puede cerrar de nuevo.
+
+---
+
+## 5. Productos y precios (Inventario de Artículos)
+
+![Inventario de Artículos](img/admin-articulos.png)
+
+Pestañas **Taquilla**, **Cafetería**, **Eventos** y **⚙️ Configuración**.
+
+- **➕ Agregar Artículo** crea un producto nuevo en el área elegida.
+- En cada producto: el lápiz lo **edita**; el ojo lo **oculta** o lo vuelve a **activar** (oculto no aparece en la caja, pero no se borra); el bote lo **elimina**.
+- En la pestaña Eventos, **Ordenar Paquetes** cambia el orden en que aparecen al crear una reservación.
+
+Al editar un producto:
+
+![Editar un artículo](img/admin-articulo-editar.png)
+
+- **Nombre, descripción, categoría y precio.** No se permiten dos productos con el mismo nombre en un área.
+- **Precio abierto:** la caja escribe el precio en cada venta (por ejemplo, un pastel especial).
+- **Entradas de Taquilla:** **duración** (minutos de salto, para calcular la hora de salida) y **calcetas incluidas**. Sin duración, la entrada se considera sin límite (como SKY PASS).
+- **Imagen** del producto.
+- **Receta (Cafetería):** qué insumos descuenta del inventario cada venta. Por ejemplo, Hamburguesa = pan + carne + queso. Un producto sin receta no descuenta nada.
+
+### ⚙️ Configuración
+
+![Configuración de precios](img/admin-configuracion.png)
+
+- **Precios de eventos** que no son paquetes del catálogo: pastel (chico, grande, rectangular), comida de adultos por persona, paquetes de tacos y precios de respaldo de VIP y Platinum.
+- **Vendedores de eventos:** la lista que aparece al crear una reservación.
+
+> Los cambios de precio solo aplican a **reservaciones nuevas**. Las ya vendidas conservan el precio con el que se vendieron.
+
+---
+
+## 6. Cómo trabaja cada área (resumen)
+
+El detalle para el personal está en la **Guía de cajeros**. Lo que Admin debe saber:
+
+### Taquilla
+
+- **Clientes registrados:** columna derecha con quienes firmaron la responsiva hoy y aún no pagan, en orden de llegada.
+- **🔍 Buscar cliente:** si el cliente ya vino otro día, se busca por nombre, apellidos, nombre de un niño o celular, y se le vende **sin que vuelva a firmar**. Cada venta cuenta como una visita.
+- Si no hay cliente elegido, el sistema pregunta y permite **Vender sin cliente registrado**.
+- **Hora de salida:** se sugiere según la duración de la entrada, el cajero la puede cambiar, y se imprime en grande en el ticket.
+
+### Cafetería
+
+- **Cuentas abiertas** (mesas o clientes) guardadas en el sistema: se ven en todas las cajas de cafetería y no se pierden si se recarga la página.
+- El número rojo o verde en cada producto es la **existencia en inventario**.
+
+### Eventos
+
+- **Crear reservación** en pestañas: cliente, evento, comida, horas y extras.
+- **Abonar:** cada pago recibe folio `E-…` y entra al corte de la caja de Eventos.
+- **💬 Cobranza:** eventos con saldo y botón de **WhatsApp** con el recordatorio listo para enviar.
+
+### Inventario
+
+- **Registrar surtido** cuando llega mercancía, **Conteo físico** para ajustar a lo que realmente hay y **Mínimos** para el aviso "Por agotarse".
+
+### Kiosco de responsiva (usuario Waiver)
+
+- El cliente captura sus datos con teclado en pantalla, registra a sus menores, lee la responsiva completa y firma con el dedo.
+- Si alguien lo deja a medias, se borra solo a los 3 minutos.
+- Para salir del modo kiosco: tocar el logo **5 veces seguidas**.
+
+---
+
+## 7. Registros Waiver
+
+![Registros Waiver](img/admin-waiver.png)
+
+Es el **concentrado de responsivas** firmadas en el kiosco: una fila por menor, con los datos del responsable.
+
+- **Desde / Hasta:** fechas de registro a consultar (por defecto, hoy).
+- **Buscar en la tabla:** filtra por nombre, correo o teléfono.
+- **En verde:** quien cumple años **en el mes actual** (niños y adultos).
+- Arriba a la derecha: número de registros, personas y cumpleañeros.
+- **Ver:** muestra la **firma**, la fecha y hora en que firmó, y cuántas visitas ha pagado.
+- **Exportar a Excel:** descarga la tabla tal como la estás viendo.
+
+### Cumpleaños del mes
+
+**🎂 Cumpleaños de [mes]** muestra **todos** los registros (de cualquier fecha) que tienen a alguien que cumple años este mes. Sirve para ofrecer fiestas de cumpleaños.
+
+![Cumpleaños del mes](img/admin-waiver-cumpleanos.png)
+
+![Firma de una responsiva](img/admin-waiver-firma.png)
+
+> Estos registros tienen datos personales de clientes y de menores. No los compartas fuera del negocio y guarda con cuidado los archivos exportados.
+
+---
+
+## 8. Contraseñas
+
+![Contraseñas](img/admin-contrasenas.png)
+
+Las contraseñas **ya no están escritas en el sistema**: solo las conoce quien las usa, y solo Admin las cambia.
+
+- **Cambiar contraseña** de Taquilla, Cafetería, Eventos o Waiver: escribe la nueva dos veces (mínimo 8 caracteres). Las cajas que tenían la sesión abierta con ese usuario **piden la contraseña nueva**.
+- **Tu propia contraseña (Admin):** pide la actual y la nueva.
+
+Cuándo cambiarlas:
+
+- Cuando alguien que la conocía deja de trabajar en el parque.
+- Si sospechas que alguien más la conoce.
+- Como costumbre, cada pocos meses.
+
+> El **arqueo de caja** en Taquilla, Cafetería y Eventos pide la contraseña de Admin. No la compartas con los cajeros; escríbela tú cuando haga falta.
+
+---
+
+## 9. Arqueo de caja
+
+En cualquier momento del día, en Taquilla, Cafetería o Eventos:
+
+1. El cajero presiona **Arqueo de Caja**.
+2. **Admin escribe su contraseña** en la ventana de autorización.
+3. Se compara lo **registrado en el sistema** contra lo **contado** (efectivo y terminal) y se imprime un ticket con la diferencia.
+
+![Autorización de arqueo](img/07-taquilla-arqueo.png)
+
+---
+
+## 10. Sin internet
+
+Si se cae el internet:
+
+- Aparece la franja roja **SIN CONEXIÓN** y las cajas **siguen cobrando**.
+- Los tickets salen con folio provisional (`T-SC-…`); en Admin se ven igual que las demás ventas.
+- Al volver la conexión, aparece la franja azul **"Subiendo ventas…"** y todo se sube solo.
+- **No cierres el navegador** de una caja mientras esté la franja azul.
+- Sin internet **no se puede iniciar sesión** ni hacer el arqueo. Una caja que ya estaba dentro puede seguir trabajando.
+
+---
+
+## 11. Problemas frecuentes
+
+| Qué pasa | Qué hacer |
+|---|---|
+| "Contraseña incorrecta" | Revisa mayúsculas y que elegiste el usuario correcto. Si nadie la recuerda, Admin asigna una nueva en Contraseñas. |
+| "Demasiados intentos" | Espera unos minutos y vuelve a intentar. |
+| Una caja muestra otra versión | Recárgala con **Ctrl + F5**. |
+| Un cliente firmó y no aparece en Taquilla | Revisa que el kiosco haya mostrado "¡Listo!". Si se registró otro día, búscalo con **🔍 Buscar cliente**. |
+| No puedo cerrar la caja | La fecha del panel debe ser hoy. |
+| Me equivoqué de forma de pago | **✏️ Editar** en el registro de ventas. |
+| Se cobró dos veces | **🗑️ Borrar** la venta repetida. |
+| El inventario sale negativo | Falta registrar surtidos. Haz un **Conteo físico** para dejarlo en lo real. |
+| La pantalla dice "Cargando..." mucho tiempo | Revisa el internet y recarga la página. |

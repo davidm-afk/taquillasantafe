@@ -31,7 +31,11 @@ npm run copiar-a-pruebas               # copia el último respaldo a pruebas (an
 npm run congelar-precios               # revisa qué eventos no tienen precio congelado (no escribe)
 npm run crear-usuarios                 # crea las cuentas de los 5 usuarios en una base nueva
 npm run actualizar-waivers             # pone al día responsivas viejas (búsqueda, firma aparte)
+npm run guias-pdf                      # vuelve a generar los PDF de docs/guias (necesita Chrome)
 ```
+
+**Guías para el personal** (con capturas): `docs/guias/Guia_Cajeros` y `docs/guias/Guia_Administrador`,
+en .md y .pdf.
 
 Los scripts piden el usuario y la contraseña de un Admin (o toman `SKYZONE_USUARIO` y
 `SKYZONE_CONTRASENA`), porque con las reglas de seguridad la base rechaza a quien no tenga sesión.
