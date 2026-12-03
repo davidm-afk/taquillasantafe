@@ -1,154 +1,87 @@
-# 🪐 Ecosistema SkyZone POS - Manual de Ingeniería y Arquitectura Técnica
+# SkyZone POS · Sucursal Santa Fe
 
-Bienvenido al centro de documentación técnica y de ingeniería de **SkyZone POS**, un sistema de punto de venta táctil de alto rendimiento y fidelidad visual diseñado bajo los lineamientos estéticos del **Neumorfismo 3D**. Este sistema se especializa en la gestión y control en tiempo real de boletos (Taquilla), alimentos/bebidas (Cafetería con soporte de comanda multicarrito activa) y auditoría contable/operativa en tiempo real (Panel de Administración).
+Punto de venta del parque: Taquilla, Cafetería, Eventos, kiosco de responsiva (waiver) y panel de Admin.
+React 19 + Vite, con Firestore como base de datos. Se publica en Vercel.
 
----
+## Ambientes
 
-## 🚀 1. Stack Tecnológico de Alto Rendimiento
+| | Producción (el negocio) | Pruebas |
+|---|---|---|
+| URL | https://szsantafe.vercel.app | https://szsantafe-git-develop-davidm-afks-projects.vercel.app |
+| Rama | `main` | `develop` |
+| Base de datos | Firebase `sky-zone-pos` | Firebase `sky-zone-pos-pruebas` |
 
-El sistema ha sido cimentado sobre tecnologías modernas que garantizan una velocidad de procesamiento menor a 20ms en actualizaciones de UI y persistencia tolerante a fallos:
+- Cada `push` a `main` se publica **en producción** de inmediato. Nunca se sube nada directo a `main`.
+- Los cambios se hacen en `develop` (o en una rama a partir de ella) y se prueban en la URL de pruebas.
+- `npm run dev` y las vistas previas de Vercel usan la base de **pruebas** y muestran una franja naranja
+  "AMBIENTE DE PRUEBAS". La versión y el commit aparecen en el login, la barra lateral y Admin.
+- La configuración de cada ambiente está en `src/config/firebaseConfigs.js`.
 
-*   **Vite v8.0.13 (Entorno de Compilación y Bundler):**
-    *   Sustituye a Webpack para ofrecer arranques instantáneos gracias al pre-empaquetado de dependencias con `esbuild` y recargas de módulos calientes (HMR) ultrarrápidas sobre ES Modules nativos.
-*   **React v18 (Biblioteca de UI Reactiva):**
-    *   Aprovecha el Virtual DOM de React para actualizar únicamente los nodos que sufren modificaciones físicas. Utiliza ganchos de estado avanzados (`useContext`, `useEffect`, `useMemo`) para mantener la coherencia del estado del carro y los saltadores.
-*   **Firebase SDK v10 (Capa de Persistencia y Tiempo Real):**
-    *   Utiliza **Firestore** como base de datos de documentos distribuidos.
-    *   La sincronización en tiempo real se realiza mediante controladores de suscripción de bases de datos activa (`onSnapshot`), asegurando que cualquier ticket cobrado, saltador ingresado o edición administrativa se propague en menos de 100ms a todas las computadoras del local.
-*   **Vanilla CSS + Custom CSS Variables (Diseño Neumórfico):**
-    *   La totalidad del diseño está codificada de manera artesanal y pura, sin sobrecargar con frameworks pesados de CSS como Bootstrap o Tailwind.
-    *   Utiliza variables nativas de CSS (`:root` y `[data-theme="dark"]`) para lograr un cambio de tema global y fluido mediante interpolación lineal de colores y sombras.
-
----
-
-## 🎨 2. El Ecosistema de Neumorfismo y Temas Globales
-
-El neumorfismo es un estilo visual que emula la física de extrusión de objetos en relieve. Para lograr este efecto premium en pantallas táctiles y tradicionales, el archivo `src/index.css` define matrices de sombras exactas que representan hendiduras y relieves volumétricos:
-
-```css
-:root {
-  --bg-color: #e0e5ec;
-  --text-main: #2d3748;
-  --text-muted: #718096;
-  --shadow-light: 9px 9px 16px rgb(163,177,198,0.6), -9px -9px 16px rgba(255,255,255, 0.5);
-  --shadow-inset: inset 6px 6px 10px 0 rgba(163,177,198, 0.7), inset -6px -6px 10px 0 rgba(255,255,255, 0.8);
-}
-
-[data-theme="dark"] {
-  --bg-color: #1a1e24;
-  --text-main: #f7fafc;
-  --text-muted: #a0aec0;
-  --shadow-light: 8px 8px 16px #101217, -8px -8px 16px #242a31;
-  --shadow-inset: inset 6px 6px 10px #101217, inset -6px -6px 10px #242a31;
-}
-```
-
-### Arquitectura de Controladores de Tema
-1.  **`ThemeToggle.jsx` (Acceso Flotante):** Posicionado de forma fija (`position: fixed`) en el Login y en la Administración. Alterna de manera reactiva y persiste la selección del cajero en el `localStorage` del navegador.
-2.  **`Sidebar.jsx` (Integración Nativa):** Implementado en los puntos de venta táctiles directamente debajo del botón Home. Utiliza un estilo neumórfico circular idéntico a las opciones del menú, garantizando coherencia visual y liberando espacio en la pantalla de cobro.
-
----
-
-## ⚙️ 3. Ingeniería de Datos y Lógica Crítica
-
-### A. Gestión de Comandas y Cuentas Abiertas (`CartContext.jsx`)
-La Cafetería requiere múltiples comandas simultáneas (ej. mesas o cuentas abiertas), mientras que la Taquilla necesita un flujo simplificado e instantáneo. Para solucionar esto sin duplicar código ni acoplar las vistas, la lógica de negocio en `CartContext` maneja una estructura de diccionario de carritos independientes:
-
-```javascript
-const [carts, setCarts] = useState({
-  Principal: { name: 'Principal', items: [] }
-});
-const [activeCartId, setActiveCartId] = useState('Principal');
-```
-
-El contexto calcula y expone las propiedades derivadas del carrito actualmente activo:
-*   `cart`: Arreglo de artículos en `carts[activeCartId].items`.
-*   `total`: Suma matemática de `precio * qty` de los elementos de la cuenta activa.
-*   **Compatibilidad:** Dado que expone `cart` y `total` directamente, la vista de Taquilla funciona de manera transparente sin saber que existen múltiples carritos, logrando retrocompatibilidad absoluta.
-
-### B. Salidas y Saltadores Activos en Tiempo Real (`GuestList.jsx`)
-Para llevar una auditoría exacta de los brazaletes activos dentro del parque, se realiza una consulta reactiva a la base de datos de Firestore. Un saltador se considera "activo" únicamente si su hora programada de salida es posterior al segundo actual:
-
-```javascript
-const q = query(
-  collection(db, "ventas"),
-  where("exitTimestamp", ">", Date.now())
-);
-```
-
-Dentro del componente, un intervalo de actualización de 1 segundo recalcula el tiempo restante para cada registro en minutos, eliminando de pantalla visual al brazalete tan pronto expira su tiempo de forma automática y reactiva.
-
----
-
-## 📂 4. Distribución del Workspace y Código Fuente
-
-A continuación se presenta un plano detallado de la distribución de componentes técnicos para facilitar el mantenimiento futuro:
+## Comandos
 
 ```bash
-c:\Users\david\OneDrive\Documentos\SKYZONE
-├── docs/                        # Recursos de documentación interactiva
-│   └── img/                     # Capturas de pantalla físicas y reales del sistema
-│       ├── login_page.png       # Vista del portal de acceso neumórfico
-│       ├── pos_light.png        # Interfaz de cobro en Modo Claro
-│       ├── pos_dark.png         # Interfaz de cobro en Modo Oscuro (Cyber Dark)
-│       ├── pos_cafeteria.png    # Interfaz táctil de Cafetería con menú completo
-│       └── admin_panel.png      # Vista analítica y tabla CRUD del administrador
-├── src/
-│   ├── components/              # Componentes de UI modulares de presentación
-│   │   ├── CartSidebar.jsx      # Barra de compra plegable con soporte multicuenta
-│   │   ├── GuestList.jsx        # Lista activa y reactiva de saltadores
-│   │   ├── PaymentModal.jsx     # Selector de tipo de cobro (Efectivo/Tarjeta)
-│   │   ├── ProductCard.jsx      # Tarjeta interactiva de producto y precio abierto
-│   │   ├── Sidebar.jsx          # Barra de navegación neumórfica con tema integrado
-│   │   ├── ThemeToggle.jsx      # Control flotante de tema claro/oscuro
-│   │   └── TicketImpresion.jsx  # Maqueta en HTML/CSS optimizada para impresoras térmicas
-│   ├── config/
-│   │   └── firebase.js          # Inicialización del cliente SDK de Firebase Firestore
-│   ├── context/
-│   │   ├── AuthContext.jsx      # Control de sesiones de cajeros y roles de usuario
-│   │   └── CartContext.jsx      # Ecosistema de control y persistencia del carrito
-│   ├── data/
-│   │   └── products.js          # Catálogo unificado de alimentos, bebidas y boletos
-│   ├── pages/
-│   │   ├── AdminDashboard.jsx   # Auditoría, métricas diarias e interfaz de edición
-│   │   ├── Login.jsx            # Portal de acceso restringido
-│   │   ├── PosCafeteria.jsx     # Terminal táctil de Cafetería
-│   │   └── PosTaquilla.jsx      # Terminal de venta de entradas y Locker
-│   ├── App.jsx                  # Ruteador central y ruteo protegido
-│   └── index.css                # Hoja de estilos central y variables de tema
+npm install            # dependencias
+npm run dev            # servidor local (base de pruebas)
+npm test               # pruebas automáticas (cálculos de eventos, inventario, waiver)
+npm run lint
+npm run build
+
+npm run respaldo                       # respalda producción a /respaldos (solo lee; fuera de git)
+npm run copiar-a-pruebas               # copia el último respaldo a pruebas (anonimiza clientes)
+npm run congelar-precios               # revisa qué eventos no tienen precio congelado (no escribe)
 ```
 
----
+`respaldo` lee toda la base (cuenta en la cuota de Firestore): correrlo con el parque cerrado.
+Los respaldos tienen datos personales: guardarlos en un lugar seguro.
 
-## 🛠️ 5. Despliegue, Construcción e Instalación en Producción
+## Estructura
 
-### A. Preparación en Red Local (Computadoras en Establecimiento)
-Si deseas que ambas computadoras de cobro operen de manera local sin subir la aplicación a internet:
+```
+src/
+  config/        firebase.js (ambiente + caché sin conexión), firebaseConfigs.js, version.js
+  context/       Auth, Caja, Productos (+ configuración de precios/listas), Cart, CuentasCompartidas
+  data/          catálogos y lógica sin React: insumos (recetas, inventario), entradas, waiver, responsiva
+  utils/         ventas (folios), abonos, conexion (modo sin internet), reporte de cierre en PDF
+  components/    cobro, tickets, carrito, arqueo, cierre, inventario, teclado en pantalla, firma, columna de waivers
+  pages/         Login, Taquilla, Cafetería, Eventos (+ eventos/: modales y calculos.js), Inventario, Admin, Waiver
+scripts/         respaldo, copia a pruebas, congelar precios
+tests/           pruebas con node:test (npm test)
+```
 
-1.  **Compilar la aplicación estática:** Ejecuta en la terminal de la computadora principal:
-    ```bash
-    npm run build
-    ```
-    Esto creará una carpeta `dist/` ultra optimizada con todo el JS y CSS minificados.
-2.  **Lanzar servidor local de alta velocidad:** Instala globalmente la herramienta `serve` e inicialízala apuntando a la carpeta de compilación:
-    ```bash
-    npm install -g serve
-    serve -s dist -l 5000
-    ```
-3.  **Enlazar terminal secundaria:**
-    *   Abre una terminal y teclea `ipconfig` para conocer la IP local de la computadora principal (ej. `192.168.1.50`).
-    *   En la segunda computadora, accede al navegador web e ingresa a `http://192.168.1.50:5000`.
+## Datos en Firestore
 
-### B. Despliegue en la Nube (Vercel / Firebase Hosting)
-Para habilitar actualizaciones automáticas mediante integración continua:
+| Colección | Qué guarda |
+|---|---|
+| `ventas` | Cada cobro. `folio` consecutivo por área (`T-`, `C-`, `E-`); `folioProvisional: true` si se cobró sin internet. En Taquilla: `cliente` o `sinWaiver`, hora de salida (`exitTimestamp`). Abonos de eventos: `reservacionId`, `abonoFolio`. |
+| `contadores` | Último folio de cada área (`folio_Taquilla`, `folio_Cafeteria`, `folio_Eventos`). |
+| `productos` | Catálogo (área, categoría, precio, duración/calcetas de entradas, imagen, receta de insumos). |
+| `configuracion` | `precios` (pastel, comida de adultos, respaldo de paquetes), `listas` (vendedores), `inventario` (mínimos). |
+| `reservaciones` | Eventos. `preciosCongelados` fija el precio al venderlo; `abonos` con `ventaId`. |
+| `waivers` | Responsivas firmadas en el kiosco: adulto, menores, firma (PNG), versión. `estado`: pendiente → atendido / descartado. |
+| `cuentasAbiertas` | Cuentas con nombre de Cafetería, compartidas entre cajas. |
+| `inventario` | Un documento por día: inicial, entrada, merma, cortesía, venta, ajuste y final por insumo; `movimientos` (surtidos y conteos). |
+| `cajas` | Apertura/cierre por área y día, con historial de `cierres` y `reaperturas`. |
 
-*   **Vercel:** Conecta tu repositorio de GitHub a tu cuenta de Vercel. Selecciona el proyecto `taquillasantafe` y haz clic en **Deploy**. Cada `git push` actualizará automáticamente las computadoras del establecimiento en tiempo real.
-*   **Firebase Hosting:** Ejecuta los siguientes comandos desde la carpeta raíz del proyecto:
-    ```bash
-    npm install -g firebase-tools
-    firebase login
-    firebase init hosting
-    # Selecciona tu base de datos y define "dist" como directorio público
-    npm run build
-    firebase deploy
-    ```
+El dinero de un evento se calcula en un solo lugar: `calcularDesglose` en `src/pages/eventos/calculos.js`.
+
+## Lanzar a producción
+
+Con el parque cerrado:
+
+1. `npm run respaldo`
+2. Unir `develop` a `main` y subir `main` (Vercel publica solo).
+3. Si el lanzamiento incluye el precio congelado de eventos y todavía no se ha hecho:
+   `npm run congelar-precios -- --ambiente produccion --aplicar --confirmo-produccion`
+   (antes, sin `--aplicar`, confirma que ningún total cambia).
+4. Recargar todas las cajas con Ctrl+F5 y verificar el número de versión.
+5. Hacer una venta de prueba.
+
+Para regresar a la versión anterior: en Vercel, *Instant Rollback* del despliegue previo.
+
+## Pendientes conocidos
+
+- **Seguridad:** no hay inicio de sesión real con Firebase y la base acepta lecturas y escrituras de
+  cualquiera; las contraseñas están en `src/data/users.js` y el repositorio es público. Antes de usar el
+  waiver con datos reales de clientes y menores se recomienda hacer la fase de seguridad (usuarios por
+  persona, Firebase Auth, reglas por rol, repositorio privado) y agregar el aviso de privacidad.
+- El kiosco de waiver necesita un navegador moderno; en Windows XP se recomienda Supermium.
