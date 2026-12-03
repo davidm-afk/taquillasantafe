@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { db } from '../config/firebase';
-import { doc, setDoc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, getDoc, onSnapshot, arrayUnion } from 'firebase/firestore';
 
 const CajaContext = createContext();
 
@@ -38,20 +38,33 @@ export const CajaProvider = ({ children }) => {
   const abrirCaja = useCallback(async (rol) => {
     const today = getTodayStr();
     const ref = doc(db, 'cajas', `${rol}_${today}`);
-    await setDoc(ref, {
-      rol,
-      fecha: today,
-      apertura: Date.now(),
-      abierta: true,
-    });
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      // Reabrir: antes se reescribía el documento completo y se borraba el resumen del cierre.
+      // Ahora solo se marca abierta y se anota la hora de reapertura.
+      await setDoc(ref, {
+        abierta: true,
+        reaperturas: arrayUnion(Date.now()),
+      }, { merge: true });
+    } else {
+      await setDoc(ref, {
+        rol,
+        fecha: today,
+        apertura: Date.now(),
+        abierta: true,
+      });
+    }
   }, []);
   const cerrarCaja = useCallback(async (rol, resumenCierre) => {
     const today = getTodayStr();
     const ref = doc(db, 'cajas', `${rol}_${today}`);
+    const cierre = Date.now();
     await setDoc(ref, {
-      cierre: Date.now(),
+      cierre,
       abierta: false,
-      resumenCierre
+      resumenCierre,
+      // Historial: si la caja se reabre y se vuelve a cerrar, ningún cierre se pierde.
+      cierres: arrayUnion({ cierre, ...resumenCierre }),
     }, { merge: true });
   }, []);
   const isCajaAbierta = useCallback(
