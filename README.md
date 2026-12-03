@@ -29,10 +29,30 @@ npm run build
 npm run respaldo                       # respalda producción a /respaldos (solo lee; fuera de git)
 npm run copiar-a-pruebas               # copia el último respaldo a pruebas (anonimiza clientes)
 npm run congelar-precios               # revisa qué eventos no tienen precio congelado (no escribe)
+npm run crear-usuario                  # da de alta a una persona (el primer Admin de cada base)
+npm run actualizar-waivers             # pone al día responsivas viejas (búsqueda, firma aparte)
 ```
 
+Los scripts piden el usuario y la contraseña de un Admin (o toman `SKYZONE_USUARIO` y
+`SKYZONE_CONTRASENA`), porque con las reglas de seguridad la base rechaza a quien no tenga sesión.
 `respaldo` lee toda la base (cuenta en la cuota de Firestore): correrlo con el parque cerrado.
 Los respaldos tienen datos personales: guardarlos en un lugar seguro.
+
+## Usuarios y seguridad
+
+- Cada persona entra con **su propio usuario y contraseña** (Firebase Authentication, proveedor
+  Correo/contraseña). Las contraseñas no están en el código ni en la base.
+- El perfil de cada quien está en `usuarios/{uid}` (nombre, rol, activo) y `alias/{usuario}` dice
+  a qué cuenta corresponde cada usuario. Admin los administra en **Admin › Usuarios**.
+- Roles: `Admin`, `Taquilla`, `Cafeteria`, `Eventos` y `Waiver` (kiosco de responsiva).
+- Las ventas guardan `cajero` y `cajeroUid`; las cajas, quién las abrió y cerró; el arqueo, qué
+  Admin lo autorizó.
+- Cambiar la contraseña de otra persona: Firebase solo lo permite desde un servidor de pago, así que
+  la app crea una cuenta nueva para el mismo usuario y desactiva la anterior (`reemplazadoPor`).
+  Para el personal es transparente. Cada quien puede cambiar la suya con el botón de la llave.
+- **Reglas de la base:** `firestore.rules`. Se publican a mano en la consola de Firebase
+  (Firestore Database › Reglas). Sin sesión no se lee ni escribe nada; el kiosco solo puede crear
+  responsivas nuevas; datos de clientes solo para Taquilla y Admin; firmas solo para Admin.
 
 ## Estructura
 
@@ -40,11 +60,13 @@ Los respaldos tienen datos personales: guardarlos en un lugar seguro.
 src/
   config/        firebase.js (ambiente + caché sin conexión), firebaseConfigs.js, version.js
   context/       Auth, Caja, Productos (+ configuración de precios/listas), Cart, CuentasCompartidas
-  data/          catálogos y lógica sin React: insumos (recetas, inventario), entradas, waiver, responsiva
-  utils/         ventas (folios), abonos, conexion (modo sin internet), reporte de cierre en PDF
+  data/          catálogos y lógica sin React: insumos (recetas, inventario), entradas, waiver, responsiva, usuarios
+  utils/         ventas (folios), abonos, usuarios (alta, contraseñas), conexion (sin internet), PDF de cierre
   components/    cobro, tickets, carrito, arqueo, cierre, inventario, teclado en pantalla, firma, columna de waivers
-  pages/         Login, Taquilla, Cafetería, Eventos (+ eventos/: modales y calculos.js), Inventario, Admin, Waiver
-scripts/         respaldo, copia a pruebas, congelar precios
+  pages/         Login, Taquilla, Cafetería, Eventos (+ eventos/: modales y calculos.js), Inventario,
+                 Admin (+ AdminUsuarios, AdminWaivers, AdminInventario), Waiver (kiosco)
+scripts/         respaldo, copia a pruebas, congelar precios, crear usuario, actualizar waivers
+firestore.rules  reglas de seguridad de la base
 tests/           pruebas con node:test (npm test)
 ```
 
@@ -57,7 +79,10 @@ tests/           pruebas con node:test (npm test)
 | `productos` | Catálogo (área, categoría, precio, duración/calcetas de entradas, imagen, receta de insumos). |
 | `configuracion` | `precios` (pastel, comida de adultos, respaldo de paquetes), `listas` (vendedores), `inventario` (mínimos). |
 | `reservaciones` | Eventos. `preciosCongelados` fija el precio al venderlo; `abonos` con `ventaId`. |
-| `waivers` | Responsivas firmadas en el kiosco: adulto, menores, firma (PNG), versión. `estado`: pendiente → atendido / descartado. |
+| `waivers` | Responsivas firmadas en el kiosco: adulto (con género), menores, versión. `estado`: pendiente → atendido / descartado. `busqueda` (inicios de nombres y celular, para buscar al cliente otro día), `mesesCumple`, `visitas`. |
+| `waiverFirmas` | La firma (PNG) de cada responsiva, con el mismo id. Solo Admin la ve. |
+| `usuarios` / `alias` | Perfil de cada persona (nombre, rol, activo) y usuario → cuenta. |
+| `publico` | Solo para saber si hay conexión con el servidor (se lee sin sesión). |
 | `cuentasAbiertas` | Cuentas con nombre de Cafetería, compartidas entre cajas. |
 | `inventario` | Un documento por día: inicial, entrada, merma, cortesía, venta, ajuste y final por insumo; `movimientos` (surtidos y conteos). |
 | `cajas` | Apertura/cierre por área y día, con historial de `cierres` y `reaperturas`. |
@@ -69,19 +94,24 @@ El dinero de un evento se calcula en un solo lugar: `calcularDesglose` en `src/p
 Con el parque cerrado:
 
 1. `npm run respaldo`
-2. Unir `develop` a `main` y subir `main` (Vercel publica solo).
+2. En la consola de Firebase de **sky-zone-pos**: Authentication › Comenzar › Correo/contraseña › Activar.
+3. `npm run crear-usuario -- --ambiente produccion --confirmo-produccion` para el primer Admin
+   (antes de publicar las reglas). Ese Admin da de alta al resto en Admin › Usuarios.
+4. Unir `develop` a `main` y subir `main` (Vercel publica solo).
 3. Si el lanzamiento incluye el precio congelado de eventos y todavía no se ha hecho:
    `npm run congelar-precios -- --ambiente produccion --aplicar --confirmo-produccion`
    (antes, sin `--aplicar`, confirma que ningún total cambia).
-4. Recargar todas las cajas con Ctrl+F5 y verificar el número de versión.
-5. Hacer una venta de prueba.
+5. Recargar todas las cajas con Ctrl+F5, verificar el número de versión y que cada persona entre
+   con su usuario. Hacer una venta de prueba.
+6. Ya con todas las cajas en la versión nueva: publicar `firestore.rules` en la consola de Firebase
+   de producción (Firestore Database › Reglas) y repetir la venta de prueba.
 
 Para regresar a la versión anterior: en Vercel, *Instant Rollback* del despliegue previo.
 
 ## Pendientes conocidos
 
-- **Seguridad:** no hay inicio de sesión real con Firebase y la base acepta lecturas y escrituras de
-  cualquiera; las contraseñas están en `src/data/users.js` y el repositorio es público. Antes de usar el
-  waiver con datos reales de clientes y menores se recomienda hacer la fase de seguridad (usuarios por
-  persona, Firebase Auth, reglas por rol, repositorio privado) y agregar el aviso de privacidad.
+- Hacer **privado** el repositorio de GitHub (las contraseñas viejas siguen en su historial; ya no
+  sirven, pero el código no tiene por qué ser público). Vercel sigue publicando igual.
+- Falta el **aviso de privacidad** para el kiosco de waiver (lo redacta el negocio).
 - El kiosco de waiver necesita un navegador moderno; en Windows XP se recomienda Supermium.
+- Iniciar sesión necesita internet (una sesión ya abierta sigue funcionando sin conexión).

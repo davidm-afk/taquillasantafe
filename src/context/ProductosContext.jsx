@@ -3,6 +3,8 @@ import { db } from '../config/firebase';
 import {
   collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, setDoc
 } from 'firebase/firestore';
+import { useAuth } from './AuthContext';
+import { esPersonal } from '../data/usuarios';
 
 const ProductosContext = createContext();
 
@@ -14,8 +16,12 @@ export const ProductosProvider = ({ children }) => {
   const [configPrecios, setConfigPrecios] = useState(null);
   // Listas configurables (por ejemplo, vendedores de eventos). null = valores por defecto.
   const [configListas, setConfigListas] = useState(null);
+  // Solo se lee la base con sesión del personal (la base rechaza a quien no la tenga).
+  const { user } = useAuth();
+  const conSesion = esPersonal(user);
 
   useEffect(() => {
+    if (!conSesion) return undefined;
     const unsubPrecios = onSnapshot(doc(db, 'configuracion', 'precios'),
       (snap) => setConfigPrecios(snap.exists() ? snap.data() : null),
       (err) => console.error('Error al escuchar configuracion/precios:', err));
@@ -23,7 +29,7 @@ export const ProductosProvider = ({ children }) => {
       (snap) => setConfigListas(snap.exists() ? snap.data() : null),
       (err) => console.error('Error al escuchar configuracion/listas:', err));
     return () => { unsubPrecios(); unsubListas(); };
-  }, []);
+  }, [conSesion]);
 
   const guardarConfigPrecios = useCallback(async (precios) => {
     await setDoc(doc(db, 'configuracion', 'precios'), { ...precios, actualizado: Date.now() });
@@ -35,6 +41,7 @@ export const ProductosProvider = ({ children }) => {
 
   // Escucha en tiempo real la colección 'productos'
   useEffect(() => {
+    if (!conSesion) return undefined;
     const ref = collection(db, 'productos');
     const unsub = onSnapshot(ref, (snap) => {
       // Ya no se "siembra" el catálogo automáticamente: sin internet Firestore entrega una
@@ -58,7 +65,7 @@ export const ProductosProvider = ({ children }) => {
       setLoadingProductos(false);
     });
     return () => unsub();
-  }, []);
+  }, [conSesion]);
 
   const agregarProducto = useCallback(async (productoData) => {
     await addDoc(collection(db, 'productos'), { ...productoData, activo: true });

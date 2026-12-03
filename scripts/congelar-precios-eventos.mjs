@@ -8,7 +8,7 @@
 //       npm run congelar-precios -- --ambiente produccion          (revisa producción, no escribe)
 //       npm run congelar-precios -- --ambiente produccion --aplicar --confirmo-produccion
 import { collection, getDocs, getDoc, doc, writeBatch, terminate } from 'firebase/firestore';
-import { conectar, leerArg } from './lib-respaldo.mjs';
+import { conectar, leerArg, iniciarSesionScript } from './lib-respaldo.mjs';
 import { congelarPrecios, calcularTotalVenta } from '../src/pages/eventos/calculos.js';
 
 const ambiente = leerArg('ambiente', 'pruebas');
@@ -18,7 +18,9 @@ if (aplicar && ambiente === 'produccion' && !process.argv.includes('--confirmo-p
   process.exit(1);
 }
 
-const { db, projectId } = conectar(ambiente);
+const conexion = conectar(ambiente);
+const { db, projectId } = conexion;
+await iniciarSesionScript(conexion);
 const productos = (await getDocs(collection(db, 'productos'))).docs.map(d => ({ id: d.id, ...d.data() }));
 const catalogo = productos.filter(p => p.area === 'Eventos');
 const configSnap = await getDoc(doc(db, 'configuracion', 'precios'));

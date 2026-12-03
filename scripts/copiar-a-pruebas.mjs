@@ -8,10 +8,11 @@
 //
 // Por defecto, antes de copiar BORRA el contenido de la base de pruebas, para que quede
 // como espejo de producción (sin productos sembrados ni ventas de prueba viejas).
+// No toca los usuarios de pruebas ni copia responsivas (waivers) de clientes reales.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { collection, doc, getDocs, writeBatch, terminate } from 'firebase/firestore';
-import { COLECCIONES, CONFIGS, conectar, revivir, leerArg } from './lib-respaldo.mjs';
+import { COLECCIONES_COPIA as COLECCIONES, CONFIGS, conectar, revivir, leerArg, iniciarSesionScript } from './lib-respaldo.mjs';
 
 if (!CONFIGS.pruebas) {
   console.error('Falta la configuración de pruebas en src/config/firebaseConfigs.js. No se copió nada.');
@@ -45,11 +46,14 @@ const anonimizarReservacion = (data, n) => ({
   codigoPostal: data.codigoPostal ? '00000' : data.codigoPostal,
 });
 
-const { db, projectId } = conectar('pruebas');
+const conexion = conectar('pruebas');
+const { db, projectId } = conexion;
 if (projectId === CONFIGS.produccion.projectId) {
   console.error('La conexión de pruebas apunta a producción. No se copió nada.');
   process.exit(1);
 }
+
+await iniciarSesionScript(conexion);
 
 if (!process.argv.includes('--sin-limpiar')) {
   console.log(`Limpiando ${projectId} (pruebas) antes de copiar...`);
@@ -82,6 +86,7 @@ for (const nombre of COLECCIONES) {
     docs.slice(i, i + 400).forEach((d, j) => {
       let data = revivir(d.data, db);
       if (nombre === 'reservaciones') data = anonimizarReservacion(data, i + j + 1);
+      if (nombre === 'ventas' && data.cliente) data = { ...data, cliente: { ...data.cliente, nombre: `Cliente ${i + j + 1}`, menores: [] } };
       lote.set(doc(db, nombre, d.id), data);
     });
     await lote.commit();

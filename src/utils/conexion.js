@@ -28,7 +28,9 @@ export const iniciarMonitorConexion = () => {
   };
   window.addEventListener('online', () => { estado = { ...estado, navegador: true }; avisar(); subirPendientes(); });
   window.addEventListener('offline', () => { estado = { ...estado, navegador: false }; avisar(); });
-  onSnapshot(doc(db, 'contadores', 'folio_Taquilla'), { includeMetadataChanges: true }, (snap) => {
+  // Documento público (se puede leer sin sesión, también en el login y el kiosco): solo sirve
+  // para saber si hay comunicación con el servidor.
+  onSnapshot(doc(db, 'publico', 'conexion'), { includeMetadataChanges: true }, (snap) => {
     const antes = estado.firestore;
     estado = { ...estado, firestore: !snap.metadata.fromCache };
     avisar();

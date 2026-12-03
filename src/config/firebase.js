@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore } from "firebase/firestore";
+import { getAuth, initializeAuth, inMemoryPersistence } from "firebase/auth";
 import { produccion, pruebas } from "./firebaseConfigs";
 
 // Elección de ambiente:
@@ -17,10 +18,31 @@ export const ES_PRUEBAS = AMBIENTE === 'pruebas';
 // (main.jsx muestra un aviso). Nunca se usa producción como respaldo.
 export const FALTA_CONFIG_PRUEBAS = ES_PRUEBAS && !pruebas;
 
-const app = FALTA_CONFIG_PRUEBAS ? null : initializeApp(ES_PRUEBAS ? pruebas : produccion);
+const config = ES_PRUEBAS ? pruebas : produccion;
+const app = FALTA_CONFIG_PRUEBAS ? null : initializeApp(config);
 // Caché persistente (IndexedDB) compartida entre pestañas: sin internet la app sigue leyendo
 // catálogo, cuentas y clientes de la última vez, y las ventas se guardan en esta computadora
 // y se suben solas al volver la conexión (también si se recarga la página mientras tanto).
 export const db = app
   ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
   : null;
+
+// Inicio de sesión (Firebase Authentication). La sesión queda guardada en esta computadora.
+export const auth = app ? getAuth(app) : null;
+
+// Segunda conexión, aparte de la sesión de esta caja: para que Admin cree cuentas (crear una
+// cuenta en Firebase inicia sesión con ella) y para verificar la contraseña de un Admin que
+// autoriza algo (arqueo) sin cerrar la sesión del cajero.
+let appAltas = null;
+let authAltas = null;
+export const obtenerAuthAltas = () => {
+  if (!authAltas && app) {
+    appAltas = initializeApp(config, 'altas-de-usuarios');
+    authAltas = initializeAuth(appAltas, { persistence: inMemoryPersistence });
+  }
+  return authAltas;
+};
+export const obtenerDbAltas = () => {
+  obtenerAuthAltas();
+  return appAltas ? getFirestore(appAltas) : null;
+};

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { db } from '../config/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { usuariosPermitidos } from '../data/users';
+import { verificarAdmin } from '../utils/usuarios';
+import { mensajeErrorAuth } from '../data/usuarios';
 
 // ─── Ticket de Arqueo (portal al body, visible solo al imprimir) ─────────────
 const TicketArqueo = ({ data, area }) => {
@@ -29,6 +30,11 @@ const TicketArqueo = ({ data, area }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span>CAJERO:</span><span style={{ textTransform: 'uppercase', fontWeight: 'bold' }}>{data.cajero || 'Desconocido'}</span>
         </div>
+        {data.autorizo && (
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>AUTORIZÓ:</span><span style={{ textTransform: 'uppercase' }}>{data.autorizo}</span>
+          </div>
+        )}
       </div>
       <div style={{ borderBottom: '1px dashed #000', margin: '6px 0' }} />
 
@@ -135,6 +141,9 @@ const TicketArqueo = ({ data, area }) => {
 const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
   const [step, setStep] = useState('password'); // 'password' | 'arqueo'
   const [password, setPassword] = useState('');
+  const [adminUsuario, setAdminUsuario] = useState('');
+  const [verificando, setVerificando] = useState(false);
+  const [autorizo, setAutorizo] = useState(null);
   const [passError, setPassError] = useState('');
 
   const [loadingTotales, setLoadingTotales] = useState(false);
@@ -189,16 +198,21 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
     }
   };
 
-  const handleVerificarPassword = (e) => {
+  // Un Admin autoriza con SU usuario y contraseña (queda en el ticket quién autorizó).
+  const handleVerificarPassword = async (e) => {
     e.preventDefault();
-    const adminUser = usuariosPermitidos['Admin'];
-    if (adminUser && password === adminUser.pin) {
-      setPassError('');
+    setVerificando(true);
+    setPassError('');
+    try {
+      const admin = await verificarAdmin(adminUsuario, password);
+      setAutorizo(admin);
       setStep('arqueo');
       cargarTotales();
-    } else {
-      setPassError('Contraseña de administrador incorrecta.');
+    } catch (err) {
+      setPassError(mensajeErrorAuth(err.code));
       setPassword('');
+    } finally {
+      setVerificando(false);
     }
   };
 
@@ -225,6 +239,7 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
   const handleImprimir = () => {
     const data = {
       cajero: cajeroNombre,
+      autorizo: autorizo?.nombre || '',
       efectivoRegistrado,
       efectivoReal: efReal !== null ? efReal : 0,
       difEfectivo,
@@ -267,20 +282,33 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0 0 24px 0', lineHeight: 1.4 }}>
               Esta función requiere autorización de la administración.<br />
-              Ingresa la contraseña de administrador para continuar.
+              Un administrador debe escribir su usuario y contraseña.
             </p>
             <form onSubmit={handleVerificarPassword} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ textAlign: 'left' }}>
                 <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 'bold', display: 'block', marginBottom: '6px' }}>
-                  🔑 CONTRASEÑA ADMIN
+                  👤 USUARIO ADMIN
+                </label>
+                <input
+                  className="neu-input"
+                  placeholder="Usuario de administración"
+                  value={adminUsuario}
+                  onChange={(e) => setAdminUsuario(e.target.value)}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  autoFocus
+                  required
+                />
+                <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 'bold', display: 'block', margin: '12px 0 6px 0' }}>
+                  🔑 CONTRASEÑA
                 </label>
                 <input
                   type="password"
                   className="neu-input"
-                  placeholder="Ingresa la contraseña de admin"
+                  placeholder="Contraseña"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  autoFocus
+                  autoComplete="off"
                   required
                 />
               </div>
@@ -294,9 +322,9 @@ const ArqueoModal = ({ area, cajeroNombre, onClose }) => {
                   style={{ flex: 1, padding: '12px', color: 'var(--text-muted)' }}>
                   Cancelar
                 </button>
-                <button type="submit" className="neu-button"
+                <button type="submit" className="neu-button" disabled={verificando}
                   style={{ flex: 2, padding: '12px', color: 'var(--accent-success)', fontWeight: 'bold' }}>
-                  ✅ Verificar
+                  {verificando ? 'Verificando...' : '✅ Verificar'}
                 </button>
               </div>
             </form>

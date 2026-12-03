@@ -605,6 +605,7 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
         venta: {
           area: 'Eventos',
           cajero: user?.nombre || 'Admin',
+          cajeroUid: user?.uid || null,
           total: monto,
           metodoPago: metodoPago === 'Tarjeta' ? `Tarjeta (${tipoTarjeta})` : metodoPago,
           tipoTarjeta: metodoPago === 'Tarjeta' ? tipoTarjeta : null,

@@ -3,14 +3,14 @@
 // Al terminar, el adulto aparece en la columna de clientes de Taquilla.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, doc, setDoc } from 'firebase/firestore';
+import { collection, doc, writeBatch } from 'firebase/firestore';
 import { esperarEscritura } from '../utils/conexion';
 import { db } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import TecladoPantalla from '../components/TecladoPantalla';
 import FirmaPad from '../components/FirmaPad';
 import { RESPONSIVA, RESPONSIVA_VERSION, lineaCierre } from '../data/responsiva';
-import { aplicarTecla, validarAdulto, validarMenor, diaLocal } from '../data/waiver';
+import { aplicarTecla, validarAdulto, validarMenor, diaLocal, GENEROS, indiceBusqueda, mesesCumple } from '../data/waiver';
 
 const CAMPOS_ADULTO = [
   { id: 'nombre', etiqueta: 'Nombre(s)', modo: 'texto' },
@@ -27,7 +27,7 @@ const CAMPOS_MENOR = [
   { id: 'apellido2', etiqueta: 'Apellido materno', modo: 'texto' },
   { id: 'nacimiento', etiqueta: 'Fecha de nacimiento (DD/MM/AAAA)', modo: 'numero', fecha: true },
 ];
-const ADULTO_VACIO = { nombre: '', apellido1: '', apellido2: '', nacimiento: '', correo: '', cp: '', celular: '' };
+const ADULTO_VACIO = { nombre: '', apellido1: '', apellido2: '', nacimiento: '', genero: '', correo: '', cp: '', celular: '' };
 const MENOR_VACIO = { nombre: '', apellido1: '', apellido2: '', nacimiento: '' };
 const INACTIVIDAD_MS = 3 * 60 * 1000; // si nadie toca la pantalla en 3 min, se borra lo capturado
 const AVANCE_LISTO_MS = 10 * 1000;
@@ -147,7 +147,9 @@ const Waiver = () => {
     const { errores: err } = validarAdulto(adulto);
     setErrores(err);
     if (Object.keys(err).length) {
-      setActivo({ tipo: 'adulto', campo: Object.keys(err)[0] });
+      // El género se elige con botones, no con el teclado: se activa el primer campo de texto con error.
+      const primero = Object.keys(err).find(k => CAMPOS_ADULTO.some(c => c.id === k));
+      if (primero) setActivo({ tipo: 'adulto', campo: primero });
       return;
     }
     setPaso('menores');
@@ -195,19 +197,31 @@ const Waiver = () => {
     setErrorGuardar('');
     try {
       const ahora = new Date();
-      // Sin internet el registro queda guardado en esta computadora y se sube solo después.
-      await esperarEscritura(setDoc(doc(collection(db, 'waivers')), {
+      const ref = doc(collection(db, 'waivers'));
+      // La firma va en su propia colección: así la lista y la búsqueda de clientes no cargan
+      // imágenes. Sin internet el registro queda en esta computadora y se sube solo después.
+      const lote = writeBatch(db);
+      lote.set(ref, {
         adulto: adultoValido,
         menores: menoresValidos,
         totalPersonas: 1 + menoresValidos.length,
-        firmaPng: firmaRef.current.png(),
+        busqueda: indiceBusqueda(adultoValido, menoresValidos),
+        mesesCumple: mesesCumple(adultoValido, menoresValidos),
         responsivaVersion: RESPONSIVA_VERSION,
         aceptoResponsiva: true,
         fecha: diaLocal(ahora),
         timestamp: ahora.getTime(),
         estado: 'pendiente',
+        visitas: 0,
         kiosco: user?.nombre || 'Waiver',
-      }));
+        kioscoUid: user?.uid || null,
+      });
+      lote.set(doc(db, 'waiverFirmas', ref.id), {
+        firmaPng: firmaRef.current.png(),
+        fecha: diaLocal(ahora),
+        timestamp: ahora.getTime(),
+      });
+      await esperarEscritura(lote.commit());
       setNombreListo(adultoValido.nombre);
       setPaso('listo');
     } catch (err) {
@@ -250,6 +264,21 @@ const Waiver = () => {
                 activo={activo.tipo === 'adulto' && activo.campo === c.id}
                 onActivar={() => setActivo({ tipo: 'adulto', campo: c.id })} />
             ))}
+          </div>
+          <div>
+            <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)', marginBottom: 4 }}>Género</div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {GENEROS.map(g => (
+                <button key={g} type="button" className={adulto.genero === g ? 'neu-button' : 'neu-box'}
+                  onClick={() => { setAdulto(prev => ({ ...prev, genero: g })); setErrores(prev => ({ ...prev, genero: undefined })); }}
+                  style={{ padding: '12px 22px', fontSize: '1.1rem', fontWeight: 'bold', borderRadius: 12, cursor: 'pointer',
+                    border: adulto.genero === g ? '3px solid var(--accent-blue)' : '3px solid transparent',
+                    color: adulto.genero === g ? 'var(--accent-blue)' : 'inherit' }}>
+                  {g}
+                </button>
+              ))}
+            </div>
+            {errores.genero && <div style={{ color: 'var(--accent-danger)', fontSize: '0.9rem', fontWeight: 'bold', marginTop: 4 }}>{errores.genero}</div>}
           </div>
           <TecladoPantalla modo={modoTeclado} onTecla={alTeclear} />
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

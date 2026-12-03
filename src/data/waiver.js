@@ -32,6 +32,8 @@ export const edad = (nacimiento, hoy = new Date()) => {
 export const fechaISO = (f) => `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
 
 const limpiarNombre = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+
+export const GENEROS = ['Femenino', 'Masculino', 'Prefiero no decir'];
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(c || '').trim());
 
 // Devuelve { errores: {campo: mensaje}, datos } para el adulto que firma.
@@ -46,6 +48,7 @@ export const validarAdulto = (a, hoy = new Date()) => {
   if (!nac) errores.nacimiento = 'Escribe tu fecha de nacimiento como DD/MM/AAAA.';
   else if (nac > hoy || edad(nac, hoy) > 110) errores.nacimiento = 'Revisa la fecha de nacimiento.';
   else if (edad(nac, hoy) < 18) errores.nacimiento = 'Debes ser mayor de edad para firmar. Pide a un adulto que haga el registro.';
+  if (!GENEROS.includes(a.genero)) errores.genero = 'Elige una opción.';
   if (!correoValido(a.correo)) errores.correo = 'Escribe un correo válido (ejemplo@correo.com).';
   const cp = String(a.cp || '').replace(/\D/g, '');
   if (cp.length !== 5) errores.cp = 'El código postal tiene 5 números.';
@@ -58,6 +61,7 @@ export const validarAdulto = (a, hoy = new Date()) => {
       nombreCompleto: [nombre, apellido1, apellido2].filter(Boolean).join(' '),
       nacimiento: nac ? fechaISO(nac) : '',
       edad: nac ? edad(nac, hoy) : null,
+      genero: GENEROS.includes(a.genero) ? a.genero : '',
       correo: String(a.correo || '').trim().toLowerCase(),
       cp, celular: cel,
     },
@@ -117,3 +121,62 @@ export const aplicarTecla = (valor = '', tecla, campo) => {
   const letra = inicioDePalabra ? tecla.toLocaleUpperCase('es-MX') : tecla.toLocaleLowerCase('es-MX');
   return (v + letra).slice(0, 60);
 };
+
+// ── Búsqueda de clientes ya registrados (Taquilla) ──
+// Firestore no busca texto parcial, así que cada waiver guarda en `busqueda` el inicio de cada
+// palabra de los nombres (adulto y menores) y el celular: buscar "migu ram" encuentra a
+// "Miguel Ramírez González".
+const LARGO_MAX_TERMINO = 15;
+
+export const normalizarTexto = (s) => String(s || '')
+  .toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9ñ\s]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const prefijos = (palabra) => {
+  const lista = [];
+  for (let n = 2; n <= Math.min(palabra.length, LARGO_MAX_TERMINO); n++) lista.push(palabra.slice(0, n));
+  return lista;
+};
+
+export const indiceBusqueda = (adulto = {}, menores = []) => {
+  const nombres = [adulto.nombreCompleto, ...menores.map(m => m.nombreCompleto)];
+  const terminos = new Set();
+  nombres.forEach(n => normalizarTexto(n).split(' ').filter(Boolean).forEach(p => prefijos(p).forEach(x => terminos.add(x))));
+  const cel = String(adulto.celular || '').replace(/\D/g, '');
+  if (cel.length >= 4) { terminos.add(cel); terminos.add(cel.slice(-4)); }
+  return [...terminos];
+};
+
+// Lo que escribe el cajero -> términos a buscar (cada uno debe estar en `busqueda`).
+export const terminosBusqueda = (texto) => [...new Set(
+  normalizarTexto(texto).split(' ').filter(t => t.length >= 2).map(t => t.slice(0, LARGO_MAX_TERMINO)),
+)];
+
+export const coincideBusqueda = (waiver, terminos) =>
+  terminos.length > 0 && terminos.every(t => (waiver.busqueda || []).includes(t));
+
+// ── Cumpleaños ──
+// Mes (1-12) de una fecha 'AAAA-MM-DD'.
+export const mesDe = (iso) => {
+  const m = /^\d{4}-(\d{2})-\d{2}$/.exec(String(iso || ''));
+  return m ? parseInt(m[1], 10) : null;
+};
+
+export const cumpleEnMes = (iso, mes) => mesDe(iso) === mes;
+
+// Meses en que cumple años alguien del registro (para listar los cumpleaños del mes).
+export const mesesCumple = (adulto = {}, menores = []) => [...new Set(
+  [adulto.nacimiento, ...menores.map(m => m.nacimiento)].map(mesDe).filter(Boolean),
+)].sort((a, b) => a - b);
+
+// Edad hoy a partir de 'AAAA-MM-DD'.
+export const edadDesdeISO = (iso, hoy = new Date()) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? edad(new Date(+m[1], +m[2] - 1, +m[3]), hoy) : null;
+};
+
+// 'AAAA-MM-DD' -> 'DD/MM/AAAA'
+export const fechaCorta = (iso) => (iso ? String(iso).split('-').reverse().join('/') : '');

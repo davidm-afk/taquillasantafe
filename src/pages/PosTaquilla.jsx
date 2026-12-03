@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { useProductos } from '../context/ProductosContext';
 import { useCart } from '../context/CartContext';
 import ColaWaivers from '../components/ColaWaivers';
+import BuscarClienteModal from '../components/BuscarClienteModal';
 import { useWaiversPendientes } from '../components/useWaiversPendientes';
 
 const PosTaquilla = () => {
@@ -29,7 +30,15 @@ const PosTaquilla = () => {
   // o explícitamente "sin cliente registrado".
   const clientesEnEspera = useWaiversPendientes();
   const [clienteSelId, setClienteSelId] = React.useState(null);
-  const clienteSel = clientesEnEspera.find(c => c.id === clienteSelId) || null; // si otra caja lo atendió, se deselecciona solo
+  // Cliente encontrado con "Buscar cliente" (se registró otro día y no vuelve a firmar).
+  const [clienteBuscado, setClienteBuscado] = React.useState(null);
+  const [buscandoCliente, setBuscandoCliente] = React.useState(false);
+  const clienteSel = clienteBuscado
+    || clientesEnEspera.find(c => c.id === clienteSelId) || null; // si otra caja lo atendió, se deselecciona solo
+  const seleccionarCliente = (c) => {
+    setClienteBuscado(null);
+    setClienteSelId(c ? c.id : null);
+  };
   const [ventaSinCliente, setVentaSinCliente] = React.useState(false);
   const [preguntarSinCliente, setPreguntarSinCliente] = React.useState(false);
 
@@ -292,9 +301,22 @@ const PosTaquilla = () => {
       <ColaWaivers
         clientes={clientesEnEspera}
         seleccionado={clienteSel}
-        onSeleccionar={(c) => setClienteSelId(c ? c.id : null)}
+        onSeleccionar={seleccionarCliente}
+        onBuscar={() => setBuscandoCliente(true)}
         usuario={user?.nombre}
       />
+
+      {buscandoCliente && (
+        <BuscarClienteModal
+          onClose={() => setBuscandoCliente(false)}
+          onElegir={(w) => {
+            // Si está en la columna de hoy, se elige ahí; si es de otro día, queda aparte.
+            if (clientesEnEspera.some(c => c.id === w.id)) seleccionarCliente(w);
+            else { setClienteSelId(null); setClienteBuscado(w); }
+            setBuscandoCliente(false);
+          }}
+        />
+      )}
 
       {preguntarSinCliente && (
         <div className="modal-overlay" style={{ zIndex: 2000 }}>
@@ -302,11 +324,12 @@ const PosTaquilla = () => {
             <h3 className="text-gradient-orange" style={{ marginTop: 0 }}>No hay cliente seleccionado</h3>
             <p style={{ color: 'var(--text-muted)' }}>
               {clientesEnEspera.length > 0
-                ? 'Elige en la columna de la derecha al cliente que firmó la responsiva, o vende sin cliente registrado.'
-                : 'No hay clientes registrados en espera. Puedes vender sin cliente registrado.'}
+                ? 'Elige en la columna de la derecha al cliente que firmó la responsiva, búscalo si se registró otro día, o vende sin cliente registrado.'
+                : 'No hay clientes registrados en espera. Búscalo si se registró otro día, o vende sin cliente registrado.'}
             </p>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button className="neu-button" onClick={() => setPreguntarSinCliente(false)} style={{ flex: 1, padding: '12px' }}>Elegir cliente</button>
+              <button className="neu-button" onClick={() => { setPreguntarSinCliente(false); setBuscandoCliente(true); }} style={{ flex: 1, padding: '12px' }}>🔍 Buscar</button>
               <button className="neu-button" onClick={() => { setPreguntarSinCliente(false); setVentaSinCliente(true); setShowPayment(true); }}
                 style={{ flex: 1, padding: '12px', color: 'var(--accent-orange)', fontWeight: 'bold' }}>
                 Vender sin cliente registrado
@@ -318,7 +341,7 @@ const PosTaquilla = () => {
       
       {showPayment && (
         <PaymentModal area="Taquilla" cliente={ventaSinCliente ? null : clienteSel} sinCliente={ventaSinCliente}
-          onVentaRegistrada={() => setClienteSelId(null)} onClose={cerrarCobro} />
+          onVentaRegistrada={() => seleccionarCliente(null)} onClose={cerrarCobro} />
       )}
 
       {showReimpresion && (

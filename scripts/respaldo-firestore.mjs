@@ -9,10 +9,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { collection, getDocs, terminate } from 'firebase/firestore';
-import { COLECCIONES, conectar, serializar, leerArg } from './lib-respaldo.mjs';
+import { COLECCIONES, conectar, serializar, leerArg, iniciarSesionScript } from './lib-respaldo.mjs';
 
 const origen = leerArg('origen', 'produccion');
-const { db, projectId } = conectar(origen);
+const conexion = conectar(origen);
+const { db, projectId } = conexion;
+await iniciarSesionScript(conexion);
 
 const pad = (n) => String(n).padStart(2, '0');
 const ahora = new Date();

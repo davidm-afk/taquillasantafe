@@ -1,10 +1,18 @@
 // Utilidades compartidas por los scripts de respaldo y copia.
 import { initializeApp } from 'firebase/app';
-import { getFirestore, Timestamp, GeoPoint, DocumentReference, Bytes, doc } from 'firebase/firestore';
+import { getFirestore, Timestamp, GeoPoint, DocumentReference, Bytes, doc, getDoc } from 'firebase/firestore';
+import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import readline from 'node:readline';
 import { produccion, pruebas } from '../src/config/firebaseConfigs.js';
 
-// Colecciones que usa la app (el SDK web no puede listarlas solo).
-export const COLECCIONES = ['productos', 'ventas', 'reservaciones', 'cajas', 'inventario'];
+// Colecciones que usa la app (el SDK web no puede listarlas solo). El respaldo las guarda todas.
+export const COLECCIONES = [
+  'productos', 'ventas', 'reservaciones', 'cajas', 'inventario', 'configuracion', 'contadores',
+  'cuentasAbiertas', 'waivers', 'waiverFirmas', 'usuarios', 'alias',
+];
+// Las que se copian de producción a pruebas. Usuarios y cuentas NO (cada base tiene los suyos)
+// ni las responsivas (datos personales y firmas de clientes y menores).
+export const COLECCIONES_COPIA = ['productos', 'ventas', 'reservaciones', 'cajas', 'inventario', 'configuracion', 'contadores'];
 
 export const CONFIGS = { produccion, pruebas };
 
@@ -14,7 +22,38 @@ export const conectar = (ambiente) => {
     throw new Error(`No hay configuración para el ambiente "${ambiente}" en src/config/firebaseConfigs.js`);
   }
   const app = initializeApp(config, `script-${ambiente}`);
-  return { db: getFirestore(app), projectId: config.projectId };
+  return { app, db: getFirestore(app), projectId: config.projectId };
+};
+
+// Pregunta en la terminal; con oculto=true no muestra lo que se escribe (contraseñas).
+export const preguntar = (texto, oculto = false) => new Promise((resolver) => {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+  if (oculto) {
+    rl._writeToOutput = (s) => { if (s.includes(texto)) rl.output.write(texto); };
+  }
+  rl.question(texto, (respuesta) => {
+    rl.close();
+    if (oculto) process.stdout.write('\n');
+    resolver(respuesta);
+  });
+});
+
+// Con las reglas de seguridad publicadas, los scripts necesitan la sesión de un Admin.
+// Toma SKYZONE_USUARIO y SKYZONE_CONTRASENA del ambiente o los pregunta en la terminal.
+// Enter sin usuario = seguir sin sesión (solo funciona si esa base aún no tiene reglas).
+export const iniciarSesionScript = async ({ app, db }) => {
+  let usuario = process.env.SKYZONE_USUARIO || '';
+  let contrasena = process.env.SKYZONE_CONTRASENA || '';
+  if (!usuario && process.stdin.isTTY) {
+    usuario = (await preguntar('Usuario Admin (Enter para seguir sin sesión): ')).trim().toLowerCase();
+  }
+  if (!usuario) return null;
+  if (!contrasena) contrasena = await preguntar('Contraseña: ', true);
+  const alias = await getDoc(doc(db, 'alias', usuario));
+  if (!alias.exists()) throw new Error(`El usuario "${usuario}" no existe en esta base.`);
+  const cred = await signInWithEmailAndPassword(getAuth(app), alias.data().email, contrasena);
+  console.log(`Sesión iniciada como ${usuario}.`);
+  return cred.user;
 };
 
 // Convierte tipos especiales de Firestore a JSON plano (y de regreso), para no perder datos.

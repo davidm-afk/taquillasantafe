@@ -1,0 +1,117 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para SkyZone POS.
+// Se publican a mano en la consola de Firebase (Firestore Database › Reglas), primero en
+// sky-zone-pos-pruebas y, el día del lanzamiento, en sky-zone-pos.
+//
+// Idea general: sin sesión no se lee ni se escribe nada. Cada persona tiene su perfil en
+// usuarios/{uid} con su rol; un perfil desactivado (activo != true) no puede hacer nada.
+// El kiosco de responsiva (rol Waiver) solo puede guardar registros nuevos: no puede leer
+// los datos de otros clientes.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function perfil() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    function conSesion() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && perfil().activo == true;
+    }
+    function tieneRol(roles) {
+      return conSesion() && perfil().rol in roles;
+    }
+    function esAdmin() {
+      return tieneRol(['Admin']);
+    }
+    function esPersonal() {
+      return tieneRol(['Admin', 'Taquilla', 'Cafeteria', 'Eventos']);
+    }
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // Para saber si hay conexión con el servidor (se lee también en el login y el kiosco).
+    match /publico/{id} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Usuario -> cuenta. Es lo único que se lee antes de iniciar sesión (no tiene contraseñas).
+    match /alias/{usuario} {
+      allow get: if true;
+      allow list: if esAdmin();
+      allow write: if esAdmin();
+    }
+
+    // Perfiles: cada quien lee el suyo; solo Admin da de alta, cambia o desactiva.
+    match /usuarios/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) || esAdmin();
+      allow write: if esAdmin();
+    }
+
+    // Ventas: el personal registra y consulta (tickets, reimpresión, arqueo, invitados).
+    // Editar o borrar: Admin; Eventos solo las de sus abonos (al eliminar un abono).
+    match /ventas/{id} {
+      allow read, create: if esPersonal();
+      allow update, delete: if esAdmin()
+        || (tieneRol(['Eventos']) && resource.data.area == 'Eventos');
+    }
+
+    // Folios consecutivos (se actualizan en la misma operación que cada venta).
+    match /contadores/{id} {
+      allow read, write: if esPersonal();
+    }
+
+    // Catálogo: lo administra Admin. Eventos puede reordenar sus paquetes.
+    match /productos/{id} {
+      allow read: if esPersonal();
+      allow create, delete: if esAdmin();
+      allow update: if esAdmin()
+        || (tieneRol(['Eventos']) && resource.data.area == 'Eventos' && soloCambia(['orden']));
+    }
+
+    // Precios y listas: Admin. Mínimos de inventario: también Taquilla y Cafetería.
+    match /configuracion/{id} {
+      allow read: if esPersonal();
+      allow write: if esAdmin()
+        || (id == 'inventario' && tieneRol(['Taquilla', 'Cafeteria']));
+    }
+
+    match /reservaciones/{id} {
+      allow read, write: if tieneRol(['Admin', 'Eventos']);
+    }
+
+    match /cuentasAbiertas/{id} {
+      allow read, write: if tieneRol(['Admin', 'Cafeteria']);
+    }
+
+    match /inventario/{id} {
+      allow read, write: if esPersonal();
+    }
+
+    match /cajas/{id} {
+      allow read, write: if esPersonal();
+    }
+
+    // Responsivas: el kiosco solo crea registros nuevos (pendientes de pago).
+    // Taquilla los consulta y los marca como atendidos; Admin todo.
+    match /waivers/{id} {
+      allow create: if tieneRol(['Waiver', 'Admin']) && request.resource.data.estado == 'pendiente';
+      allow read, update: if tieneRol(['Admin', 'Taquilla']);
+      allow delete: if esAdmin();
+    }
+
+    // Firmas (imagen) de cada responsiva: el kiosco las guarda, solo Admin las ve.
+    match /waiverFirmas/{id} {
+      allow create: if tieneRol(['Waiver', 'Admin']);
+      allow read, update, delete: if esAdmin();
+    }
+
+    // Cualquier otra colección: nadie.
+    match /{documento=**} {
+      allow read, write: if false;
+    }
+  }
+}

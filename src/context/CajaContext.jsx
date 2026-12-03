@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { db } from '../config/firebase';
 import { doc, setDoc, getDoc, onSnapshot, arrayUnion } from 'firebase/firestore';
 import { esperarEscritura } from '../utils/conexion';
+import { useAuth } from './AuthContext';
+import { esPersonal } from '../data/usuarios';
 
 const CajaContext = createContext();
 
@@ -21,6 +23,10 @@ export const CajaProvider = ({ children }) => {
   // Día actual; se revisa cada minuto para que, si la app queda abierta pasada la
   // medianoche, las cajas mostradas sean las del día nuevo y no las de ayer.
   const [today, setToday] = useState(getTodayStr);
+  const { user } = useAuth();
+  const conSesion = esPersonal(user);
+  const quienUid = user?.uid;
+  const quienNombre = user?.nombre;
   useEffect(() => {
     const timer = setInterval(() => setToday(getTodayStr()), 60 * 1000);
     return () => clearInterval(timer);
@@ -28,6 +34,7 @@ export const CajaProvider = ({ children }) => {
 
   // Escucha en tiempo real las 3 cajas del día de hoy
   useEffect(() => {
+    if (!conSesion) return undefined;
     const roles = ['Taquilla', 'Cafeteria', 'Eventos'];
 
     const unsubs = roles.map((rol) => {
@@ -41,7 +48,7 @@ export const CajaProvider = ({ children }) => {
     });
 
     return () => unsubs.forEach((u) => u());
-  }, [today]);
+  }, [today, conSesion]);
 
   const abrirCaja = useCallback(async (rol) => {
     const today = getTodayStr();
@@ -53,6 +60,7 @@ export const CajaProvider = ({ children }) => {
       await setDoc(ref, {
         abierta: true,
         reaperturas: arrayUnion(Date.now()),
+        reabiertaPor: arrayUnion({ en: Date.now(), por: quienNombre || '', uid: quienUid || '' }),
       }, { merge: true });
     } else {
       await setDoc(ref, {
@@ -60,9 +68,11 @@ export const CajaProvider = ({ children }) => {
         fecha: today,
         apertura: Date.now(),
         abierta: true,
+        abiertaPor: quienNombre || '',
+        abiertaPorUid: quienUid || '',
       });
     }
-  }, []);
+  }, [quienUid, quienNombre]);
   const cerrarCaja = useCallback(async (rol, resumenCierre) => {
     const today = getTodayStr();
     const ref = doc(db, 'cajas', `${rol}_${today}`);
@@ -72,9 +82,11 @@ export const CajaProvider = ({ children }) => {
       abierta: false,
       resumenCierre,
       // Historial: si la caja se reabre y se vuelve a cerrar, ningún cierre se pierde.
-      cierres: arrayUnion({ cierre, ...resumenCierre }),
+      cierres: arrayUnion({ cierre, ...resumenCierre, cerradaPor: quienNombre || '', cerradaPorUid: quienUid || '' }),
+      cerradaPor: quienNombre || '',
+      cerradaPorUid: quienUid || '',
     }, { merge: true }));
-  }, []);
+  }, [quienUid, quienNombre]);
   const isCajaAbierta = useCallback(
     (rol) => cajasData[rol] && cajasData[rol].abierta === true,
     [cajasData]

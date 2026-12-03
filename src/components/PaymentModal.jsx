@@ -167,6 +167,7 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
     const ventaData = {
       area: area,
       cajero: user?.nombre || 'Desconocido',
+      cajeroUid: user?.uid || null,
       total: total,
       metodoPago: isMixto ? 'Mixto' : (metodo === 'Tarjeta' ? `Tarjeta (${tipoTarjeta})` : metodo),
       tipoTarjeta: (metodo === 'Tarjeta' || isMixto) ? tipoTarjeta : null,
@@ -214,8 +215,10 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
       // Venta con folio consecutivo; si hay cliente, en la misma transacción se marca atendido
       // (sale de la columna de espera en todas las cajas).
       const { folio } = await guardarVentaConFolio(area, ventaData, cliente ? (tx, ventaRef) => {
+        // También sirve para clientes de otro día (búsqueda): se cuenta su visita.
         tx.update(doc(db, 'waivers', cliente.id), {
           estado: 'atendido', ventaId: ventaRef.id, atendidoEn: ahoraMs(), atendidoPor: user?.nombre || '',
+          visitas: increment(1), ultimaVisita: ahoraMs(),
         });
       } : null);
       // El folio tiene que estar en el ticket ANTES de imprimir (flushSync aplica el cambio ya).
