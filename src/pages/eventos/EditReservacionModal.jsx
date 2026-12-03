@@ -248,6 +248,14 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
   };
 
   const handleDelete = async () => {
+    // Una reservación con abonos no se borra: su dinero ya está en los cortes de caja y quedaría
+    // sin a quién pertenecer. Primero se eliminan los abonos (eso también los quita del corte).
+    const abonosActuales = reservacion.abonos || [];
+    if (abonosActuales.length > 0) {
+      const suma = abonosActuales.reduce((acc, a) => acc + (parseFloat(a.monto) || 0), 0);
+      alert(`Esta reservación tiene ${abonosActuales.length} abono(s) por $${suma.toLocaleString('es-MX', { minimumFractionDigits: 2 })}.\n\nPara eliminarla, primero elimina sus abonos desde "Abonar".`);
+      return;
+    }
     if (window.confirm("¿Estás seguro de que deseas eliminar permanentemente esta reservación?")) {
       try {
         await deleteDoc(doc(db, 'reservaciones', reservacion.id));

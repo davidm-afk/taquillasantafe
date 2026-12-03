@@ -8,6 +8,7 @@ import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 
 import GuestList from '../components/GuestList';
 import CerrarCajaModal from '../components/CerrarCajaModal';
 import { VERSION_LABEL } from '../config/version';
+import { buscarAbonoDeVenta, eliminarVentaDeAbono, folioDeVenta } from '../utils/abonos';
 
 const AdminDashboard = () => {
   const { logout } = useAuth();
@@ -233,10 +234,23 @@ const AdminDashboard = () => {
     });
   }
 
-  const handleDelete = async (id) => {
-    if (window.confirm("¿Estás seguro de que deseas eliminar permanentemente esta venta de los registros de Firebase?")) {
+  const handleDelete = async (venta) => {
+    // Si la venta es un abono de evento, también se quita de su reservación (antes el abono
+    // seguía contando en el saldo del evento aunque el dinero ya no estuviera en el corte).
+    const esAbono = venta.area === 'Eventos' && folioDeVenta(venta);
+    let encontrado = null;
+    if (esAbono) {
+      try { encontrado = await buscarAbonoDeVenta(venta); } catch (err) { console.error('Error al buscar el abono:', err); }
+    }
+    const aviso = esAbono
+      ? (encontrado
+        ? `Esta venta es el abono ${folioDeVenta(venta)} de "${encontrado.cliente}". Se eliminará del corte Y de la reservación.\n\n¿Continuar?`
+        : `Esta venta es un abono (${folioDeVenta(venta)}) pero no se encontró su reservación. Solo se eliminará del corte.\n\n¿Continuar?`)
+      : "¿Estás seguro de que deseas eliminar permanentemente esta venta de los registros de Firebase?";
+    if (window.confirm(aviso)) {
       try {
-        await deleteDoc(doc(db, 'ventas', id));
+        if (esAbono) await eliminarVentaDeAbono(venta, encontrado);
+        else await deleteDoc(doc(db, 'ventas', venta.id));
         alert("Venta eliminada exitosamente.");
       } catch (err) {
         console.error("Error al eliminar venta:", err);
@@ -609,7 +623,7 @@ const AdminDashboard = () => {
                             ✏️ Editar
                           </button>
                           <button
-                            onClick={() => handleDelete(venta.id)}
+                            onClick={() => handleDelete(venta)}
                             className="neu-button"
                             style={{ padding: '6px 12px', fontSize: '0.85rem', color: 'var(--accent-danger)', cursor: 'pointer' }}
                           >

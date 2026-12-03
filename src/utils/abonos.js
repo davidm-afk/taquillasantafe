@@ -1,0 +1,82 @@
+// Abonos de eventos y su venta en el corte de caja: siempre se guardan y se borran JUNTOS.
+// Antes eran dos escrituras separadas: si fallaba la segunda quedaba un abono sin venta (y al
+// reintentar, duplicado); borrar un abono no lo quitaba del corte; y dos personas abonando al
+// mismo evento a la vez perdían uno (se reescribía la lista completa de abonos).
+import {
+  collection, doc, getDoc, getDocs, query, where, writeBatch, arrayUnion, arrayRemove,
+} from 'firebase/firestore';
+import { db } from '../config/firebase';
+
+const descripcionLegacy = (folio) => `Anticipo/Abono - Folio ${folio}`;
+
+// Guarda el abono en la reservación y su venta en un solo paso. Devuelve el abono guardado.
+export const registrarAbonoConVenta = async ({ reservacion, abono, venta }) => {
+  const ventaRef = doc(collection(db, 'ventas'));
+  const abonoGuardado = { ...abono, ventaId: ventaRef.id };
+  const lote = writeBatch(db);
+  // arrayUnion agrega sin reescribir la lista: no se pierden abonos de otra caja.
+  lote.update(doc(db, 'reservaciones', reservacion.id), { abonos: arrayUnion(abonoGuardado) });
+  lote.set(ventaRef, {
+    ...venta,
+    productos: `${descripcionLegacy(abono.folio)} - ${reservacion.cliente || 'Sin nombre'}`,
+    reservacionId: reservacion.id,
+    abonoFolio: abono.folio,
+    cliente: reservacion.cliente || '',
+  });
+  await lote.commit();
+  return abonoGuardado;
+};
+
+// Ids de las ventas de un abono: la ligada (abonos nuevos) o, en abonos viejos, la venta cuya
+// descripción es exactamente "Anticipo/Abono - Folio X".
+const ventasDeAbono = async (abono) => {
+  if (abono.ventaId) return [abono.ventaId];
+  const q = query(collection(db, 'ventas'), where('productos', '==', descripcionLegacy(abono.folio)));
+  return (await getDocs(q)).docs.map(d => d.id);
+};
+
+// Borra un abono de la reservación y su venta del corte, en un solo paso.
+// Devuelve cuántas ventas se borraron (0 si era un abono viejo sin venta encontrada).
+export const eliminarAbonoYVenta = async ({ reservacionId, abono }) => {
+  const ventaIds = await ventasDeAbono(abono);
+  const lote = writeBatch(db);
+  lote.update(doc(db, 'reservaciones', reservacionId), { abonos: arrayRemove(abono) });
+  ventaIds.forEach(id => lote.delete(doc(db, 'ventas', id)));
+  await lote.commit();
+  return ventaIds.length;
+};
+
+// Folio del abono al que corresponde una venta de Eventos (o null si no es un abono).
+export const folioDeVenta = (venta) => {
+  if (venta.abonoFolio) return venta.abonoFolio;
+  const m = /^Anticipo\/Abono - Folio (\S+)/.exec(venta.productos || '');
+  return m ? m[1] : null;
+};
+
+// Busca la reservación y el abono que corresponden a una venta de abono.
+export const buscarAbonoDeVenta = async (venta) => {
+  const folio = folioDeVenta(venta);
+  if (!folio) return null;
+  if (venta.reservacionId) {
+    const snap = await getDoc(doc(db, 'reservaciones', venta.reservacionId));
+    const abono = snap.exists() ? (snap.data().abonos || []).find(a => a.folio === folio) : null;
+    return abono ? { reservacionId: snap.id, cliente: snap.data().cliente, abono } : null;
+  }
+  // Ventas viejas sin reservacionId: se busca el folio entre las reservaciones.
+  const todas = await getDocs(collection(db, 'reservaciones'));
+  for (const r of todas.docs) {
+    const abono = (r.data().abonos || []).find(a => a.folio === folio);
+    if (abono) return { reservacionId: r.id, cliente: r.data().cliente, abono };
+  }
+  return null;
+};
+
+// Borra una venta de abono desde el panel de Admin quitando también el abono de su reservación.
+export const eliminarVentaDeAbono = async (venta, encontrado) => {
+  const lote = writeBatch(db);
+  lote.delete(doc(db, 'ventas', venta.id));
+  if (encontrado) {
+    lote.update(doc(db, 'reservaciones', encontrado.reservacionId), { abonos: arrayRemove(encontrado.abono) });
+  }
+  await lote.commit();
+};

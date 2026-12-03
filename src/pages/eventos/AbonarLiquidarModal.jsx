@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { collection, addDoc, doc, updateDoc } from 'firebase/firestore';
+import { useState, useEffect } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../config/firebase';
+import { registrarAbonoConVenta, eliminarAbonoYVenta } from '../../utils/abonos';
 import {
   escaparHtml,
   escaparTextos,
@@ -13,6 +14,14 @@ import { useCatalogoEventos } from './useCatalogoEventos';
 const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
   const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [abonos, setAbonos] = useState(reservacion.abonos || []);
+  // Abonos en vivo: si otra caja registra o borra un abono de este evento, se ve aquí al momento
+  // (y el saldo para validar el siguiente abono es el real).
+  useEffect(() => {
+    const unsub = onSnapshot(doc(db, 'reservaciones', reservacion.id), (snap) => {
+      if (snap.exists()) setAbonos(snap.data().abonos || []);
+    }, (err) => console.error('Error al escuchar abonos:', err));
+    return () => unsub();
+  }, [reservacion.id]);
   const [fechaAbono, setFechaAbono] = useState(() => {
     const today = new Date();
     const dd = String(today.getDate()).padStart(2, '0');
@@ -588,33 +597,30 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
     const abonoIsoString = abonoDateObj.toISOString();
     const abonoTimestamp = abonoDateObj.getTime();
 
-    const nuevosAbonos = [...abonos, nuevoAbono];
-
     try {
-      await updateDoc(doc(db, 'reservaciones', reservacion.id), {
-        abonos: nuevosAbonos
-      });
-      
-      // Registrar en la colección 'ventas' para que aparezca en el Dashboard
-      await addDoc(collection(db, 'ventas'), {
-        area: 'Eventos',
-        cajero: user?.nombre || 'Admin',
-        total: monto,
-        metodoPago: metodoPago === 'Tarjeta' ? `Tarjeta (${tipoTarjeta})` : metodoPago,
-        tipoTarjeta: metodoPago === 'Tarjeta' ? tipoTarjeta : null,
-        pagoEfectivo: metodoPago === 'Efectivo' ? monto : 0,
-        pagoTarjeta: metodoPago === 'Tarjeta' ? monto : 0,
-        pagoAmex: (metodoPago === 'Tarjeta' && tipoTarjeta === 'AMEX') ? monto : 0,
-        pagoVisa: (metodoPago === 'Tarjeta' && tipoTarjeta === 'VISA') ? monto : 0,
-        pagoMastercard: (metodoPago === 'Tarjeta' && tipoTarjeta === 'MASTERCARD') ? monto : 0,
-        pagoTransferencia: metodoPago === 'Transferencia' ? monto : 0,
-        pagoClip: metodoPago === 'Link de pago/CLIP' ? monto : 0,
-        fecha: abonoIsoString,
-        timestamp: abonoTimestamp,
-        productos: `Anticipo/Abono - Folio ${folio}`
+      // Abono y venta se guardan juntos (si algo falla no queda ninguno de los dos).
+      const abonoGuardado = await registrarAbonoConVenta({
+        reservacion,
+        abono: nuevoAbono,
+        venta: {
+          area: 'Eventos',
+          cajero: user?.nombre || 'Admin',
+          total: monto,
+          metodoPago: metodoPago === 'Tarjeta' ? `Tarjeta (${tipoTarjeta})` : metodoPago,
+          tipoTarjeta: metodoPago === 'Tarjeta' ? tipoTarjeta : null,
+          pagoEfectivo: metodoPago === 'Efectivo' ? monto : 0,
+          pagoTarjeta: metodoPago === 'Tarjeta' ? monto : 0,
+          pagoAmex: (metodoPago === 'Tarjeta' && tipoTarjeta === 'AMEX') ? monto : 0,
+          pagoVisa: (metodoPago === 'Tarjeta' && tipoTarjeta === 'VISA') ? monto : 0,
+          pagoMastercard: (metodoPago === 'Tarjeta' && tipoTarjeta === 'MASTERCARD') ? monto : 0,
+          pagoTransferencia: metodoPago === 'Transferencia' ? monto : 0,
+          pagoClip: metodoPago === 'Link de pago/CLIP' ? monto : 0,
+          fecha: abonoIsoString,
+          timestamp: abonoTimestamp,
+        },
       });
 
-      setAbonos(nuevosAbonos);
+      setAbonos(prev => (prev.some(x => x.folio === abonoGuardado.folio) ? prev : [...prev, abonoGuardado]));
       setMontoAbono('');
       setTipoTarjeta('');
       alert(`¡Anticipo registrado correctamente!\nFolio generado: ${folio}`);
@@ -627,18 +633,19 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
   };
 
   const eliminarAbono = async (idx, folio) => {
-    if (window.confirm(`¿Estás seguro de que deseas eliminar permanentemente el abono con folio ${folio}?`)) {
-      const filtrados = abonos.filter((_, i) => i !== idx);
-      try {
-        await updateDoc(doc(db, 'reservaciones', reservacion.id), {
-          abonos: filtrados
-        });
-        setAbonos(filtrados);
-        alert("Abono eliminado exitosamente.");
-      } catch (err) {
-        console.error("Error al eliminar abono:", err);
-        alert("Hubo un error al eliminar el abono.");
-      }
+    const abono = abonos[idx];
+    if (!abono) return;
+    const monto = (parseFloat(abono.monto) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
+    if (!window.confirm(`¿Eliminar el abono ${folio} por $${monto}?\n\nTambién se quitará del corte de caja.`)) return;
+    try {
+      const ventasBorradas = await eliminarAbonoYVenta({ reservacionId: reservacion.id, abono });
+      setAbonos(prev => prev.filter(x => x.folio !== abono.folio));
+      alert(ventasBorradas > 0
+        ? "Abono eliminado, también del corte de caja."
+        : "Abono eliminado. No se encontró su venta en el corte (abono antiguo): revísalo en Admin.");
+    } catch (err) {
+      console.error("Error al eliminar abono:", err);
+      alert("Hubo un error al eliminar el abono. No se borró nada.");
     }
   };
 
