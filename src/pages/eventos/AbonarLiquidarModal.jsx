@@ -623,7 +623,7 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
       setAbonos(prev => (prev.some(x => x.folio === abonoGuardado.folio) ? prev : [...prev, abonoGuardado]));
       setMontoAbono('');
       setTipoTarjeta('');
-      alert(`¡Anticipo registrado correctamente!\nFolio generado: ${folio}`);
+      alert(`¡Anticipo registrado correctamente!\nFolio: ${abonoGuardado.folio}`);
     } catch (err) {
       console.error("Error al registrar abono:", err);
       alert("Error al conectar con la base de datos.");

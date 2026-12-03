@@ -128,7 +128,7 @@ const ReimpresionModal = ({ area, onClose, user = {} }) => {
               </div>
               <div style={{ borderBottom: '1px dashed #666', margin: '6px 0' }} />
               <div style={{ fontSize: '10px', display: 'flex', justifyContent: 'space-between' }}>
-                <span>FOLIO: <strong>{(selectedVenta.id || '').toUpperCase().substring(0, 8)}</strong></span>
+                <span>FOLIO: <strong>{selectedVenta.folio || (selectedVenta.id || '').toUpperCase().substring(0, 8)}</strong></span>
                 <span>HORA: {new Date(selectedVenta.timestamp).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
               <div style={{ fontSize: '10px', margin: '2px 0 6px 0' }}>
@@ -181,7 +181,7 @@ const ReimpresionModal = ({ area, onClose, user = {} }) => {
               pagoTarjeta={(parseFloat(selectedVenta.pagoTarjeta || 0) + parseFloat(selectedVenta.pagoDebito || 0) + parseFloat(selectedVenta.pagoCredito || 0))}
               pagoTransferencia={selectedVenta.pagoTransferencia || 0}
               transactionDate={selectedVenta.fecha}
-              customFolio={selectedVenta.id.toUpperCase().substring(0, 8)}
+              customFolio={selectedVenta.folio || selectedVenta.id.toUpperCase().substring(0, 8)}
               horaSalida={selectedVenta.exitTimestamp ? horaParaTicket(selectedVenta.exitTimestamp) : ''}
               cliente={selectedVenta.cliente?.nombre || ''}
             />

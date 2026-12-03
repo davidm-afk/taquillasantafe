@@ -606,7 +606,11 @@ const AdminDashboard = () => {
                   ) : (
                     data.map((venta) => (
                       <tr key={venta.id} style={{ borderBottom: '1px solid var(--bg-color)' }}>
-                        <td style={{ padding: '12px 8px' }}>{venta.cajero}</td>
+                        <td style={{ padding: '12px 8px' }}>
+                          {venta.cajero}
+                          {venta.folio && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{venta.folio}</div>}
+                          {venta.cliente?.nombre && <div style={{ fontSize: '0.75rem', color: 'var(--accent-orange)' }}>{venta.cliente.nombre}</div>}
+                        </td>
                         <td style={{ padding: '12px 8px', maxWidth: '300px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {venta.entradas || venta.productos || 'Ninguno'}
                         </td>

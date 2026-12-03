@@ -1,9 +1,11 @@
 import React, { useState, useRef } from 'react';
+import { flushSync } from 'react-dom';
+import { guardarVentaConFolio } from '../utils/ventas';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import TicketImpresion from './TicketImpresion';
 import { db } from '../config/firebase';
-import { collection, addDoc, doc, query, where, orderBy, limit, getDocs, runTransaction, writeBatch } from 'firebase/firestore';
+import { collection, doc, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
 import { nombresInsumos, filaInicial, calcularFinal, insumosDeVenta } from '../data/insumos';
 import { useProductos } from '../context/ProductosContext';
 import { esEntrada, calcetasDe, horaSalidaSugerida, timestampDeHora, horaParaTicket } from '../data/entradas';
@@ -80,6 +82,7 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [folioVenta, setFolioVenta] = useState('');
 
   // Hora de salida (Taquilla): la sugiere la duración de la entrada y el cajero la puede cambiar.
   // Se imprime en grande en el ticket y es la que usa el monitor de invitados.
@@ -193,18 +196,15 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
           : null;
         ventaData.sinWaiver = !cliente;
       }
-      if (cliente) {
-        // Venta y cliente atendido en un solo paso: el cliente sale de la columna de espera.
-        const ventaRef = doc(collection(db, 'ventas'));
-        const lote = writeBatch(db);
-        lote.set(ventaRef, ventaData);
-        lote.update(doc(db, 'waivers', cliente.id), {
+      // Venta con folio consecutivo; si hay cliente, en la misma transacción se marca atendido
+      // (sale de la columna de espera en todas las cajas).
+      const { folio } = await guardarVentaConFolio(area, ventaData, cliente ? (tx, ventaRef) => {
+        tx.update(doc(db, 'waivers', cliente.id), {
           estado: 'atendido', ventaId: ventaRef.id, atendidoEn: ahoraMs(), atendidoPor: user?.nombre || '',
         });
-        await lote.commit();
-      } else {
-        await addDoc(collection(db, 'ventas'), ventaData);
-      }
+      } : null);
+      // El folio tiene que estar en el ticket ANTES de imprimir (flushSync aplica el cambio ya).
+      flushSync(() => setFolioVenta(folio));
       onVentaRegistrada?.();
       updateInventoryForSales(cart, getByArea('Cafeteria'));
       
@@ -442,7 +442,8 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
 
       </div>
 
-      <TicketImpresion 
+      <TicketImpresion
+        customFolio={folioVenta || undefined} 
         user={user} 
         cart={cart} 
         total={total} 

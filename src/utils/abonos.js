@@ -6,24 +6,25 @@ import {
   collection, doc, getDoc, getDocs, query, where, writeBatch, arrayUnion, arrayRemove,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { guardarVentaConFolio } from './ventas';
 
 const descripcionLegacy = (folio) => `Anticipo/Abono - Folio ${folio}`;
 
-// Guarda el abono en la reservación y su venta en un solo paso. Devuelve el abono guardado.
+// Guarda el abono en la reservación y su venta en una sola transacción. El folio del abono es el
+// folio consecutivo de su venta (E-000123). Devuelve el abono guardado.
 export const registrarAbonoConVenta = async ({ reservacion, abono, venta }) => {
-  const ventaRef = doc(collection(db, 'ventas'));
-  const abonoGuardado = { ...abono, ventaId: ventaRef.id };
-  const lote = writeBatch(db);
-  // arrayUnion agrega sin reescribir la lista: no se pierden abonos de otra caja.
-  lote.update(doc(db, 'reservaciones', reservacion.id), { abonos: arrayUnion(abonoGuardado) });
-  lote.set(ventaRef, {
+  let abonoGuardado = null;
+  await guardarVentaConFolio('Eventos', (folio) => ({
     ...venta,
-    productos: `${descripcionLegacy(abono.folio)} - ${reservacion.cliente || 'Sin nombre'}`,
+    productos: `${descripcionLegacy(folio)} - ${reservacion.cliente || 'Sin nombre'}`,
     reservacionId: reservacion.id,
-    abonoFolio: abono.folio,
+    abonoFolio: folio,
     cliente: reservacion.cliente || '',
+  }), (tx, ventaRef, folio) => {
+    abonoGuardado = { ...abono, folio, ventaId: ventaRef.id };
+    // arrayUnion agrega sin reescribir la lista: no se pierden abonos de otra caja.
+    tx.update(doc(db, 'reservaciones', reservacion.id), { abonos: arrayUnion(abonoGuardado) });
   });
-  await lote.commit();
   return abonoGuardado;
 };
 
