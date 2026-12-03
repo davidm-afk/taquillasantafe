@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 
 // Este componente está siempre oculto en pantalla normal (display: none),
 // pero mediante CSS (en index.css) se hará visible únicamente al imprimir.
-const TicketImpresion = ({ user, cart, total, method, received, change, pagoEfectivo = 0, pagoTarjeta = 0, pagoTransferencia = 0, transactionDate, customFolio, tipoTarjeta }) => {
+// horaSalida: texto ya formateado ('05:30 PM'); se imprime en grande. cliente: nombre del
+// cliente registrado en el waiver (si la venta se hizo para él).
+const TicketImpresion = ({ user, cart, total, method, received, change, pagoEfectivo = 0, pagoTarjeta = 0, pagoTransferencia = 0, transactionDate, customFolio, tipoTarjeta, horaSalida = '', cliente = '' }) => {
   const hoy = transactionDate ? new Date(transactionDate) : new Date();
 
   // Generar un folio de venta único de alta fidelidad corporativa
@@ -43,7 +45,15 @@ const TicketImpresion = ({ user, cart, total, method, received, change, pagoEfec
           <span>HORA: <strong>{hoy.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</strong></span>
         </div>
         <div>Cajero: <span style={{ textTransform: 'uppercase', fontWeight: 'bold' }}>{user?.nombre || 'Desconocido'}</span></div>
+        {cliente && <div>Cliente: <span style={{ textTransform: 'uppercase', fontWeight: 'bold' }}>{cliente}</span></div>}
       </div>
+
+      {horaSalida && (
+        <div style={{ border: '2px solid #000', margin: '8px 0', padding: '6px 4px', textAlign: 'center', fontFamily: 'monospace', color: '#000' }}>
+          <div style={{ fontSize: '13px', fontWeight: '900', letterSpacing: '1px' }}>HORA DE SALIDA:</div>
+          <div style={{ fontSize: '34px', fontWeight: '900', lineHeight: 1.1, letterSpacing: '1px' }}>{horaSalida}</div>
+        </div>
+      )}
 
       <div className="ticket-line" style={{ borderBottom: '1px dashed #000', margin: '8px 0' }}></div>
 
@@ -74,11 +84,11 @@ const TicketImpresion = ({ user, cart, total, method, received, change, pagoEfec
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontFamily: 'monospace', color: '#000' }}>
         <div className="ticket-item" style={{ fontWeight: 'bold' }}>
           <span>Subtotal:</span>
-          <span>${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+          <span>${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </div>
         <div className="ticket-item" style={{ color: '#000', fontWeight: 'bold' }}>
           <span>IVA Incluido (16%):</span>
-          <span>${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+          <span>${iva.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         </div>
 
         <div className="ticket-line" style={{ borderBottom: '1px solid #000', margin: '4px 0' }}></div>

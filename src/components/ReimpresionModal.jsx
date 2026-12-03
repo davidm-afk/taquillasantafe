@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../config/firebase';
 import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import TicketImpresion from './TicketImpresion';
+import { horaParaTicket } from '../data/entradas';
 
 const ReimpresionModal = ({ area, onClose, user = {} }) => {
   const [ventas, setVentas] = useState([]);
@@ -181,6 +182,8 @@ const ReimpresionModal = ({ area, onClose, user = {} }) => {
               pagoTransferencia={selectedVenta.pagoTransferencia || 0}
               transactionDate={selectedVenta.fecha}
               customFolio={selectedVenta.id.toUpperCase().substring(0, 8)}
+              horaSalida={selectedVenta.exitTimestamp ? horaParaTicket(selectedVenta.exitTimestamp) : ''}
+              cliente={selectedVenta.cliente?.nombre || ''}
             />
           </div>
         )}

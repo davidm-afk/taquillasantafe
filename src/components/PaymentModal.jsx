@@ -6,7 +6,7 @@ import { db } from '../config/firebase';
 import { collection, addDoc, doc, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
 import { nombresInsumos, filaInicial, calcularFinal, insumosDeVenta } from '../data/insumos';
 import { useProductos } from '../context/ProductosContext';
-import { esEntrada, calcetasDe, duracionDe } from '../data/entradas';
+import { esEntrada, calcetasDe, horaSalidaSugerida, timestampDeHora, horaParaTicket } from '../data/entradas';
 
 // Helper function to update daily inventory for beverage sales
 const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
@@ -73,6 +73,13 @@ const PaymentModal = ({ area, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
+  // Hora de salida (Taquilla): la sugiere la duración de la entrada y el cajero la puede cambiar.
+  // Se imprime en grande en el ticket y es la que usa el monitor de invitados.
+  const hayEntradas = area === 'Taquilla' && cart.some(esEntrada);
+  const [horaSalida, setHoraSalida] = useState(() => (hayEntradas ? horaSalidaSugerida(cart, Date.now()) : ''));
+  const [errorHora, setErrorHora] = useState('');
+  const exitTimestamp = hayEntradas ? timestampDeHora(horaSalida) : null;
+
   const isProcessing = useRef(false);
 
   const numRecibido = parseFloat(recibido) || 0;
@@ -97,6 +104,10 @@ const PaymentModal = ({ area, onClose }) => {
     }
     if ((metodo === 'Tarjeta' || isMixto) && !tipoTarjeta) {
       alert("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
+      return;
+    }
+    if (hayEntradas && horaSalida && exitTimestamp !== null && exitTimestamp < Date.now() - 60 * 1000) {
+      setErrorHora('Esa hora ya pasó. Revisa la hora de salida (se escribe en formato de 24 horas o con a.m./p.m.).');
       return;
     }
 
@@ -143,22 +154,15 @@ const PaymentModal = ({ area, onClose }) => {
       fecha: new Date().toISOString(),
       timestamp: Date.now()
     };
-    // Calcular hora de salida automática basada en la duración del ticket (CDMX)
+    // Hora de salida: la que quedó en el campo (sugerida o escrita por el cajero).
     if (area === 'Taquilla') {
-      // Obtener la mayor duración (en minutos) de los productos en el carrito
-      let maxDuration = 0;
-      cart.forEach(item => {
-        // Si hay varias entradas, se toma la mayor duración
-        if (esEntrada(item)) maxDuration = Math.max(maxDuration, duracionDe(item));
-      });
-
-      if (maxDuration > 0) {
-        const exitDate = new Date(Date.now() + maxDuration * 60 * 1000);
+      if (exitTimestamp) {
+        const exitDate = new Date(exitTimestamp);
         ventaData.exitHour = exitDate.getHours();
         ventaData.exitMinute = exitDate.getMinutes();
-        ventaData.exitTimestamp = exitDate.getTime();
+        ventaData.exitTimestamp = exitTimestamp;
       } else {
-        // SKY PASS o APOYO sin límite de tiempo
+        // Sin límite de tiempo (SKY PASS, APOYO) o sin entradas
         ventaData.exitHour = null;
         ventaData.exitMinute = null;
         ventaData.exitTimestamp = null;
@@ -205,6 +209,30 @@ const PaymentModal = ({ area, onClose }) => {
             <div style={{ fontSize: '2.5rem', fontWeight: 'bold', marginBottom: '20px', color: 'var(--text-main)' }}>
               ${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </div>
+
+            {hayEntradas && (
+              <div className="neu-box" style={{ padding: '14px', marginBottom: '18px', textAlign: 'left' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--accent-orange)', display: 'block', marginBottom: '6px' }}>
+                  🕒 HORA DE SALIDA (se imprime en grande en el ticket)
+                </label>
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <input
+                    type="time"
+                    className="neu-input"
+                    value={horaSalida}
+                    onChange={(e) => { setHoraSalida(e.target.value); setErrorHora(''); }}
+                    style={{ fontSize: '1.3rem', fontWeight: 'bold', flex: 1 }}
+                  />
+                  <strong style={{ fontSize: '1.4rem', minWidth: '110px', textAlign: 'right' }}>
+                    {exitTimestamp ? horaParaTicket(exitTimestamp) : 'Sin límite'}
+                  </strong>
+                </div>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  Sugerida por la duración de la entrada. Déjala vacía si es sin límite (SKY PASS).
+                </span>
+                {errorHora && <p style={{ margin: '6px 0 0 0', fontSize: '0.8rem', color: 'var(--accent-danger)', fontWeight: 'bold' }}>{errorHora}</p>}
+              </div>
+            )}
 
             {/* Métodos de pago: 3 opciones + Mixto automático */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '20px' }}>
@@ -392,6 +420,7 @@ const PaymentModal = ({ area, onClose }) => {
         pagoEfectivo={cashPaid}
         pagoTarjeta={tarjetaPaid}
         pagoTransferencia={transferPaid}
+        horaSalida={exitTimestamp ? horaParaTicket(exitTimestamp) : ''}
       />
     </div>
   );

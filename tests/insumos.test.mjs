@@ -78,3 +78,23 @@ test('inventario: alertas de stock bajo', () => {
   const r = insumosPorAgotarse(productos, { 'Fanta': 6, 'Sprite': 6, 'Fresca': 1, 'Mundet': 5 });
   assert.deepEqual(r.map(x => x.nombre), ['Fresca', 'Fanta']);
 });
+
+import { horaSalidaSugerida, timestampDeHora, horaParaTicket } from '../src/data/entradas.js';
+
+test('hora de salida: sugerida por la mayor duración, vacía si es sin límite', () => {
+  const ahora = new Date(2026, 11, 3, 15, 10).getTime();
+  assert.equal(horaSalidaSugerida([{ nombre: 'MEDIUM', categoria: 'Entradas', duration: 60 }, { nombre: 'Locker', categoria: 'Adicionales' }], ahora), '16:10');
+  assert.equal(horaSalidaSugerida([{ nombre: 'MEDIUM', duration: 60, categoria: 'Entradas' }, { nombre: 'PREMIUM', duration: 180, categoria: 'Entradas' }], ahora), '18:10');
+  assert.equal(horaSalidaSugerida([{ nombre: 'SKY PASS', categoria: 'Entradas', duration: 0 }], ahora), '');
+});
+
+test('hora de salida: formato del ticket y conversión', () => {
+  const ahora = new Date(2026, 11, 3, 15, 10).getTime();
+  const ts = timestampDeHora('17:30', ahora);
+  assert.equal(new Date(ts).getHours(), 17);
+  assert.equal(horaParaTicket(ts), '05:30 PM');
+  assert.equal(horaParaTicket(timestampDeHora('00:05', ahora)), '12:05 AM');
+  assert.equal(horaParaTicket(timestampDeHora('12:00', ahora)), '12:00 PM');
+  assert.equal(timestampDeHora('25:00', ahora), null);
+  assert.equal(timestampDeHora('', ahora), null);
+});
