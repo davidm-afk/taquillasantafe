@@ -102,7 +102,7 @@ const ProductCard = ({ product, colorClass = "text-gradient-blue", stock = null 
             </p>
           )}
           <span className={colorClass} style={{ fontWeight: 'bold', fontSize: '1.2rem' }}>
-            {product.precioAbierto ? (qty > 0 ? `Precio Abierto · ${qty} en carrito` : 'Precio Abierto') : `${product.precio}`}
+            {product.precioAbierto ? (qty > 0 ? `Precio Abierto · ${qty} en carrito` : 'Precio Abierto') : `$${product.precio}`}
           </span>
           {product.incCalcetas !== undefined && (
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '5px 0' }}>

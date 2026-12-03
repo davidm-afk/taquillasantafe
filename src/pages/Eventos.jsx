@@ -11,7 +11,6 @@ import {
   formatFecha,
   getDiaSemanaLabel,
   formatDatePickerInput,
-  staffVendedores,
   getPrimerAbonoInfo,
   esPastelIncluido,
   calcularTotalVenta,
@@ -35,7 +34,7 @@ const Eventos = () => {
   const { getActivos } = useProductos();
   const paquetesFirestore = getActivos('Eventos') || [];
   // Para calcular precios se usa el catálogo completo (incluye paquetes ocultos) y la configuración de precios.
-  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
+  const { catalogoEventos, preciosEventos, precios: preciosVista, vendedores } = useCatalogoEventos();
 
 
   // Combinar nombres de paquetes de Firestore con los estándares para compatibilidad
@@ -687,10 +686,10 @@ const Eventos = () => {
                       onChange={(e) => setVendedor(e.target.value)}
                       style={{ marginTop: '5px' }}
                     >
-                      {staffVendedores.map((name) => (
+                      {vendedores.map((name) => (
                         <option key={name} value={name}>{name === 'Sin definir' ? 'Seleccionar vendedor' : name}</option>
                       ))}
-                      {vendedor && !staffVendedores.includes(vendedor) && (
+                      {vendedor && !vendedores.includes(vendedor) && (
                         <option value={vendedor}>{vendedor}</option>
                       )}
                     </select>
@@ -1121,7 +1120,7 @@ const Eventos = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
                         <div style={{ flex: 2, fontSize: '0.8rem' }}>
-                          <strong>Paquete 1:</strong> 2 Rebanadas de Pizza, Agua y Rebanada de pastel ($180 c/u)
+                          <strong>Paquete 1:</strong> 2 Rebanadas de Pizza, Agua y Rebanada de pastel (${preciosVista.adultos.paquete1.toLocaleString('es-MX')} c/u)
                         </div>
                         <input 
                           type="number" 
@@ -1135,7 +1134,7 @@ const Eventos = () => {
                       </div>
                       <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
                         <div style={{ flex: 2, fontSize: '0.8rem' }}>
-                          <strong>Paquete 2.1:</strong> Hamburguesa, Agua y Rebanada de pastel ($220 c/u)
+                          <strong>Paquete 2.1:</strong> Hamburguesa, Agua y Rebanada de pastel (${preciosVista.adultos.paquete21.toLocaleString('es-MX')} c/u)
                         </div>
                         <input 
                           type="number" 
@@ -1149,7 +1148,7 @@ const Eventos = () => {
                       </div>
                       <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
                         <div style={{ flex: 2, fontSize: '0.8rem' }}>
-                          <strong>Paquete 2.2:</strong> Boneless, Agua y Rebanada de pastel ($220 c/u)
+                          <strong>Paquete 2.2:</strong> Boneless, Agua y Rebanada de pastel (${preciosVista.adultos.paquete22.toLocaleString('es-MX')} c/u)
                         </div>
                         <input 
                           type="number" 
@@ -1176,9 +1175,9 @@ const Eventos = () => {
                             style={{ marginTop: '3px', fontSize: '0.8rem', padding: '6px 12px' }}
                           >
                             <option value="Sin definir">No incluye tacos</option>
-                            <option value="100 Tacos">100 Tacos + 4 Refrescos (2L) - $1,950</option>
-                            <option value="200 Tacos">200 Tacos + 6 Refrescos (2L) - $2,650</option>
-                            <option value="300 Tacos">300 Tacos + 6 Refrescos (2L) - $3,350</option>
+                            <option value="100 Tacos">{`100 Tacos + 4 Refrescos (2L) - $${preciosVista.tacos['100 Tacos'].toLocaleString('es-MX')}`}</option>
+                            <option value="200 Tacos">{`200 Tacos + 6 Refrescos (2L) - $${preciosVista.tacos['200 Tacos'].toLocaleString('es-MX')}`}</option>
+                            <option value="300 Tacos">{`300 Tacos + 6 Refrescos (2L) - $${preciosVista.tacos['300 Tacos'].toLocaleString('es-MX')}`}</option>
                           </select>
                         </div>
                         {adultosPaquete3 !== 'Sin definir' && (

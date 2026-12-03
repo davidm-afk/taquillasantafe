@@ -6,7 +6,6 @@ import {
   formatDatePickerInput,
   normalizeToArray,
   paquetesEstandar,
-  staffVendedores,
   esPastelIncluido,
   calcularDesglose,
   calcularTotalVenta,
@@ -16,7 +15,7 @@ import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Modal de Edición de Reservación
 const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestore, onClose }) => {
-  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
+  const { catalogoEventos, preciosEventos, precios: preciosVista, vendedores } = useCatalogoEventos();
   // Buscar si coincide con un paquete administrable en Firestore (por nombre exacto o case-insensitive)
   const paqueteEnFirestore = (paquetesFirestore || []).find(
     p => p.nombre === reservacion.paquete || p.nombre?.trim().toLowerCase() === (reservacion.paquete || '').trim().toLowerCase()
@@ -340,10 +339,10 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                   onChange={(e) => setVendedor(e.target.value)}
                   style={{ marginTop: '5px' }}
                 >
-                  {staffVendedores.map((name) => (
+                  {vendedores.map((name) => (
                     <option key={name} value={name}>{name === 'Sin definir' ? 'Seleccionar vendedor' : name}</option>
                   ))}
-                  {vendedor && !staffVendedores.includes(vendedor) && (
+                  {vendedor && !vendedores.includes(vendedor) && (
                     <option value={vendedor}>{vendedor}</option>
                   )}
                 </select>
@@ -825,7 +824,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                 <label style={{ fontSize: '0.78rem', color: 'var(--accent-blue)', fontWeight: 'bold', display: 'block', marginBottom: '8px' }}>🍔 Paquetes de Comida para Adultos (Opcional)</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '15px', marginBottom: '10px' }}>
                   <div>
-                    <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Paquete 1 Qty ($180)</label>
+                    <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Paquete 1 Qty (${preciosVista.adultos.paquete1.toLocaleString('es-MX')})</label>
                     <input 
                       type="number" 
                       className="neu-input" 
@@ -836,7 +835,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Paq 2.1 Hamburguesa ($220)</label>
+                    <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Paq 2.1 Hamburguesa (${preciosVista.adultos.paquete21.toLocaleString('es-MX')})</label>
                     <input 
                       type="number" 
                       className="neu-input" 
@@ -847,7 +846,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Paq 2.2 Boneless ($220)</label>
+                    <label style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Paq 2.2 Boneless (${preciosVista.adultos.paquete22.toLocaleString('es-MX')})</label>
                     <input 
                       type="number" 
                       className="neu-input" 
@@ -873,9 +872,9 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                       style={{ marginTop: '3px', fontSize: '0.8rem', padding: '5px 10px' }}
                     >
                       <option value="Sin definir">No incluye tacos</option>
-                      <option value="100 Tacos">100 Tacos + 4 Refrescos (2L) - $1,950</option>
-                      <option value="200 Tacos">200 Tacos + 6 Refrescos (2L) - $2,650</option>
-                      <option value="300 Tacos">300 Tacos + 6 Refrescos (2L) - $3,350</option>
+                      <option value="100 Tacos">{`100 Tacos + 4 Refrescos (2L) - $${preciosVista.tacos['100 Tacos'].toLocaleString('es-MX')}`}</option>
+                      <option value="200 Tacos">{`200 Tacos + 6 Refrescos (2L) - $${preciosVista.tacos['200 Tacos'].toLocaleString('es-MX')}`}</option>
+                      <option value="300 Tacos">{`300 Tacos + 6 Refrescos (2L) - $${preciosVista.tacos['300 Tacos'].toLocaleString('es-MX')}`}</option>
                     </select>
                   </div>
                   {adultosPaquete3 !== 'Sin definir' && (

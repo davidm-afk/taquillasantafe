@@ -3,7 +3,6 @@ import {
   parseDateString,
   formatFecha,
   getDiaSemanaLabel,
-  staffVendedores,
   mesesNombres,
   getPrimerAbonoInfo,
   getPrimerAbonoDateObj,
@@ -21,7 +20,7 @@ const VendedorEventsModal = ({
   onAbonarEvent,
   onPrintEvent
 }) => {
-  const { catalogoEventos, preciosEventos } = useCatalogoEventos();
+  const { catalogoEventos, preciosEventos, vendedores } = useCatalogoEventos();
   const [selectedVendedor, setSelectedVendedor] = useState('');
   const [filterStatus, setFilterStatus] = useState('todos'); // 'todos', 'liquidado', 'anticipo', 'pendiente'
   const [filterPeriodo, setFilterPeriodo] = useState('todos'); // 'todos', 'proximos', 'pasados'
@@ -103,7 +102,7 @@ const VendedorEventsModal = ({
     let gSaltadores = 0;
 
     // Inicializar con la lista de staff oficial
-    staffVendedores.forEach(s => {
+    vendedores.forEach(s => {
       if (s && s !== 'Sin definir') {
         map[s] = { count: 0, totalVenta: 0, totalAbonado: 0, totalSaltadores: 0, liquidados: 0, conAnticipo: 0, sinAbono: 0 };
       }

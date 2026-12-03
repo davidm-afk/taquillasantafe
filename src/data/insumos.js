@@ -84,3 +84,78 @@ export const nombresInsumos = (productosGuardados = {}) => [
   ...INSUMOS,
   ...Object.keys(productosGuardados).filter(n => !INSUMOS.includes(n)).sort(),
 ];
+
+// ─── Recetas: qué insumos descuenta cada producto vendido ─────────────────────
+// Antes estaban fijas en el código del cobro. Ahora cada producto puede tener su propia receta
+// (campo "receta" en el catálogo, editable en Admin); si no la tiene, se usa esta por defecto,
+// que es exactamente la que se usaba antes.
+export const RECETAS_DEFECTO = {
+  // Bebidas
+  'Coca cola': [{ insumo: 'Coca Cola Original', qty: 1 }],
+  'Coca Light': [{ insumo: 'Coca Cola Light', qty: 1 }],
+  'Coca Zero': [{ insumo: 'Coca Cola Zero', qty: 1 }],
+  'Sprite': [{ insumo: 'Sprite', qty: 1 }],
+  'Fanta': [{ insumo: 'Fanta', qty: 1 }],
+  'Mundet': [{ insumo: 'Mundet', qty: 1 }],
+  'Fresca': [{ insumo: 'Fresca', qty: 1 }],
+  'Delaware Punch': [{ insumo: 'Delaware Punch', qty: 1 }],
+  'Jugo Valle': [{ insumo: 'Jugo del Valle', qty: 1 }],
+  'Fuze Tea': [{ insumo: 'Fuze Tea', qty: 1 }],
+  'Topochico': [{ insumo: 'Topo chico', qty: 1 }],
+  'Powerade': [{ insumo: 'Powerade sabores', qty: 1 }],
+  'Agua': [{ insumo: 'Agua Ciel 600 ml', qty: 1 }],
+  'Agua chica': [{ insumo: 'Agua Ciel 350 ml', qty: 1 }],
+  'Agua de sabor': [{ insumo: 'Vaso desechable 1Lt', qty: 1 }],
+  'Garrafon Agua Simple': [{ insumo: 'Garrafon 19 lt', qty: 1 }],
+  'Garrafon Agua Sabor': [{ insumo: 'Garrafon 19 lt', qty: 1 }],
+  'Vaso con hielo': [{ insumo: 'Vaso desechable 0.5Lt', qty: 1 }],
+  // Comida
+  'Palomitas': [{ insumo: 'Maíz Palomero Schettino', qty: 1 }],
+  'Bowl grande de palomitas': [{ insumo: 'Maíz Palomero Schettino', qty: 2 }],
+  'Pizza': [{ insumo: 'Pizza Congelada', qty: 1 }],
+  'Pizza individual': [{ insumo: 'Pizza Congelada', qty: 1 }],
+  'Nuggets': [{ insumo: 'Nuggets', qty: 1 }, { insumo: 'Papas a la francesa', qty: 1 }],
+  'Hamburguesa sencilla': [{ insumo: 'Pan para hamburguesa', qty: 1 }, { insumo: 'Carne para hamburguesa', qty: 1 }, { insumo: 'Queso amarillo', qty: 1 }],
+  'Hamburguesa especial': [{ insumo: 'Pan para hamburguesa', qty: 1 }, { insumo: 'Carne para hamburguesa', qty: 1 }, { insumo: 'Queso amarillo', qty: 1 }],
+  'Hotdog (2)': [{ insumo: 'Pan hot dogs', qty: 2 }, { insumo: 'Salchichas', qty: 2 }, { insumo: 'Papas a la francesa', qty: 1 }],
+  'Hotdog pizza (2)': [{ insumo: 'Pan hot dogs', qty: 2 }, { insumo: 'Salchichas', qty: 2 }, { insumo: 'Papas a la francesa', qty: 1 }],
+  'Chicken Tenders': [{ insumo: 'Chiken tenders', qty: 1 }, { insumo: 'Papas a la francesa', qty: 1 }],
+  'Papas Francesa': [{ insumo: 'Papas a la francesa', qty: 1 }],
+  'Bowl grande de papas': [{ insumo: 'Papas a la francesa', qty: 2 }],
+  'Dedos Queso': [{ insumo: 'Dedos de queso', qty: 1 }, { insumo: 'Vaso condimentero', qty: 1 }],
+  'Boneless': [{ insumo: 'Boneless', qty: 1 }, { insumo: 'Papas a la francesa', qty: 1 }, { insumo: 'Vaso condimentero', qty: 1 }],
+  'Crazy Papas': [{ insumo: 'Charola de carton', qty: 1 }],
+  'Vaso Loco': [{ insumo: 'Vaso desechable 6OZ', qty: 1 }],
+  'Helado Frozen': [{ insumo: 'Vaso Frozen', qty: 1 }],
+  'Charola de verdura': [{ insumo: 'Vaso condimentero', qty: 1 }],
+  'Charola de verdura especial': [{ insumo: 'Vaso condimentero', qty: 1 }],
+  // Combos (la bebida del Combo Hamburguesa se agrega según la que elija el cliente)
+  'Combo Hamburguesa': [{ insumo: 'Pan para hamburguesa', qty: 1 }, { insumo: 'Carne para hamburguesa', qty: 1 }, { insumo: 'Queso amarillo', qty: 1 }, { insumo: 'Papas a la francesa', qty: 1 }],
+  'Combo SkyFriends': [{ insumo: 'Boneless', qty: 1 }, { insumo: 'Nuggets', qty: 1 }, { insumo: 'Dedos de queso', qty: 1 }, { insumo: 'Papas a la francesa', qty: 2 }, { insumo: 'Vaso condimentero', qty: 1 }],
+};
+
+// Receta de un producto: la suya del catálogo si la tiene; si no, la de defecto por nombre.
+export const recetaDeProducto = (producto) => {
+  if (!producto) return [];
+  if (Array.isArray(producto.receta)) return producto.receta;
+  return RECETAS_DEFECTO[producto.originalName || producto.nombre] || [];
+};
+
+// Insumos a descontar por un carrito vendido (sumados por insumo).
+// catalogo: productos de Cafetería, para tomar la receta actual de la bebida elegida en un combo.
+export const insumosDeVenta = (carrito = [], catalogo = []) => {
+  const porInsumo = {};
+  const sumar = (receta, veces) => receta.forEach(({ insumo, qty }) => {
+    if (!insumo) return;
+    porInsumo[insumo] = (porInsumo[insumo] || 0) + (parseInt(qty) || 0) * veces;
+  });
+  carrito.forEach(item => {
+    const veces = parseInt(item.qty) || 1;
+    sumar(recetaDeProducto(item), veces);
+    if (item.drinkOption) {
+      const bebida = catalogo.find(p => p.nombre === item.drinkOption) || { nombre: item.drinkOption };
+      sumar(recetaDeProducto(bebida), veces);
+    }
+  });
+  return Object.entries(porInsumo).filter(([, qty]) => qty > 0).map(([nombre, qty]) => ({ nombre, qty }));
+};

@@ -4,11 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import TicketImpresion from './TicketImpresion';
 import { db } from '../config/firebase';
 import { collection, addDoc, doc, query, where, orderBy, limit, getDocs, runTransaction } from 'firebase/firestore';
-import { taquillaProducts } from '../data/products';
-import { nombresInsumos, filaInicial, calcularFinal } from '../data/insumos';
+import { nombresInsumos, filaInicial, calcularFinal, insumosDeVenta } from '../data/insumos';
+import { useProductos } from '../context/ProductosContext';
+import { esEntrada, calcetasDe, duracionDe } from '../data/entradas';
 
 // Helper function to update daily inventory for beverage sales
-const updateInventoryForSales = async (cartItems) => {
+const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
   try {
     // Get local date in YYYY-MM-DD format (CDMX time offset -6 hours)
     const today = new Date();
@@ -19,123 +20,8 @@ const updateInventoryForSales = async (cartItems) => {
     const dd = String(localTime.getUTCDate()).padStart(2, '0');
     const dateStr = `${yyyy}-${mm}-${dd}`;
 
-    const getInventoryItemsToDiscount = (item) => {
-      const baseName = item.originalName || item.nombre;
-      const qty = parseInt(item.qty) || 1;
-      let insumos = [];
-
-      switch (baseName) {
-        // Bebidas
-        case "Coca cola": insumos.push({ nombre: "Coca Cola Original", qty: 1 }); break;
-        case "Coca Light": insumos.push({ nombre: "Coca Cola Light", qty: 1 }); break;
-        case "Coca Zero": insumos.push({ nombre: "Coca Cola Zero", qty: 1 }); break;
-        case "Sprite": insumos.push({ nombre: "Sprite", qty: 1 }); break;
-        case "Fanta": insumos.push({ nombre: "Fanta", qty: 1 }); break;
-        case "Mundet": insumos.push({ nombre: "Mundet", qty: 1 }); break;
-        case "Fresca": insumos.push({ nombre: "Fresca", qty: 1 }); break;
-        case "Delaware Punch": insumos.push({ nombre: "Delaware Punch", qty: 1 }); break;
-        case "Jugo Valle": insumos.push({ nombre: "Jugo del Valle", qty: 1 }); break;
-        case "Fuze Tea": insumos.push({ nombre: "Fuze Tea", qty: 1 }); break;
-        case "Topochico": insumos.push({ nombre: "Topo chico", qty: 1 }); break;
-        case "Powerade": insumos.push({ nombre: "Powerade sabores", qty: 1 }); break;
-        case "Agua": insumos.push({ nombre: "Agua Ciel 600 ml", qty: 1 }); break;
-        case "Agua chica": insumos.push({ nombre: "Agua Ciel 350 ml", qty: 1 }); break;
-        case "Agua de sabor": insumos.push({ nombre: "Vaso desechable 1Lt", qty: 1 }); break;
-        case "Garrafon Agua Simple": insumos.push({ nombre: "Garrafon 19 lt", qty: 1 }); break;
-        case "Garrafon Agua Sabor": insumos.push({ nombre: "Garrafon 19 lt", qty: 1 }); break;
-        case "Vaso con hielo": insumos.push({ nombre: "Vaso desechable 0.5Lt", qty: 1 }); break;
-
-        // Comida
-        case "Palomitas": insumos.push({ nombre: "Maíz Palomero Schettino", qty: 1 }); break;
-        case "Bowl grande de palomitas": insumos.push({ nombre: "Maíz Palomero Schettino", qty: 2 }); break;
-        case "Pizza": 
-        case "Pizza individual": 
-          insumos.push({ nombre: "Pizza Congelada", qty: 1 }); 
-          break;
-        case "Nuggets": 
-          insumos.push({ nombre: "Nuggets", qty: 1 }); 
-          insumos.push({ nombre: "Papas a la francesa", qty: 1 }); 
-          break;
-        case "Hamburguesa sencilla": 
-        case "Hamburguesa especial": 
-          insumos.push({ nombre: "Pan para hamburguesa", qty: 1 }); 
-          insumos.push({ nombre: "Carne para hamburguesa", qty: 1 }); 
-          insumos.push({ nombre: "Queso amarillo", qty: 1 }); 
-          break;
-        case "Hotdog (2)": 
-        case "Hotdog pizza (2)": 
-          insumos.push({ nombre: "Pan hot dogs", qty: 2 }); 
-          insumos.push({ nombre: "Salchichas", qty: 2 }); 
-          insumos.push({ nombre: "Papas a la francesa", qty: 1 }); 
-          break;
-        case "Chicken Tenders": 
-          insumos.push({ nombre: "Chiken tenders", qty: 1 }); 
-          insumos.push({ nombre: "Papas a la francesa", qty: 1 }); 
-          break;
-        case "Papas Francesa": 
-          insumos.push({ nombre: "Papas a la francesa", qty: 1 }); 
-          break;
-        case "Bowl grande de papas": 
-          insumos.push({ nombre: "Papas a la francesa", qty: 2 }); 
-          break;
-        case "Dedos Queso": 
-          insumos.push({ nombre: "Dedos de queso", qty: 1 }); 
-          insumos.push({ nombre: "Vaso condimentero", qty: 1 }); 
-          break;
-        case "Boneless": 
-          insumos.push({ nombre: "Boneless", qty: 1 }); 
-          insumos.push({ nombre: "Papas a la francesa", qty: 1 }); 
-          insumos.push({ nombre: "Vaso condimentero", qty: 1 }); 
-          break;
-        case "Crazy Papas": 
-          insumos.push({ nombre: "Charola de carton", qty: 1 }); 
-          break;
-        case "Vaso Loco": 
-          insumos.push({ nombre: "Vaso desechable 6OZ", qty: 1 }); 
-          break;
-        case "Helado Frozen": 
-          insumos.push({ nombre: "Vaso Frozen", qty: 1 }); 
-          break;
-        case "Charola de verdura": 
-        case "Charola de verdura especial": 
-          insumos.push({ nombre: "Vaso condimentero", qty: 1 }); 
-          break;
-        
-        // Combos
-        case "Combo Hamburguesa":
-          insumos.push({ nombre: "Pan para hamburguesa", qty: 1 }); 
-          insumos.push({ nombre: "Carne para hamburguesa", qty: 1 }); 
-          insumos.push({ nombre: "Queso amarillo", qty: 1 }); 
-          insumos.push({ nombre: "Papas a la francesa", qty: 1 }); 
-          if (item.drinkOption) {
-            const drinkInsumos = getInventoryItemsToDiscount({ nombre: item.drinkOption, qty: 1 });
-            insumos = insumos.concat(drinkInsumos);
-          }
-          break;
-        case "Combo SkyFriends":
-          insumos.push({ nombre: "Boneless", qty: 1 });
-          insumos.push({ nombre: "Nuggets", qty: 1 });
-          insumos.push({ nombre: "Dedos de queso", qty: 1 });
-          insumos.push({ nombre: "Papas a la francesa", qty: 2 });
-          insumos.push({ nombre: "Vaso condimentero", qty: 1 });
-          break;
-      }
-
-      return insumos.map(ins => ({ ...ins, qty: ins.qty * qty }));
-    };
-
-    const salesToApply = [];
-    cartItems.forEach(item => {
-      const insumos = getInventoryItemsToDiscount(item);
-      insumos.forEach(ins => {
-        const existing = salesToApply.find(s => s.nombre === ins.nombre);
-        if (existing) {
-          existing.qty += ins.qty;
-        } else {
-          salesToApply.push(ins);
-        }
-      });
-    });
+    // Insumos según la receta de cada producto (editable en Admin; por defecto, la de siempre).
+    const salesToApply = insumosDeVenta(cartItems, catalogoCafeteria);
 
     if (salesToApply.length === 0) return; // No mapped items sold
 
@@ -178,6 +64,7 @@ const updateInventoryForSales = async (cartItems) => {
 const PaymentModal = ({ area, onClose }) => {
   const { cart, total, clearCart } = useCart();
   const { user } = useAuth();
+  const { getByArea } = useProductos();
   
   const [metodo, setMetodo] = useState('Efectivo');
   const [tipoTarjeta, setTipoTarjeta] = useState('');
@@ -227,11 +114,9 @@ const PaymentModal = ({ area, onClose }) => {
 
     cart.forEach(item => {
       if (area === 'Taquilla') {
-        const prodEntrada = taquillaProducts.entradas.find(p => p.nombre === item.nombre);
-        const isEntrada = prodEntrada || item.isEntrada || (item.incCalcetas && item.incCalcetas > 0);
-        const incCalcetas = prodEntrada ? prodEntrada.incCalcetas : (item.incCalcetas || 0);
+        const incCalcetas = calcetasDe(item);
 
-        if (isEntrada) {
+        if (esEntrada(item)) {
           const suffix = incCalcetas > 0 ? ` (+${incCalcetas} calcetas)` : '';
           resumenEntradasList.push(`${item.qty}x ${item.nombre}${suffix} ($${item.precio})`);
         } else {
@@ -263,11 +148,8 @@ const PaymentModal = ({ area, onClose }) => {
       // Obtener la mayor duración (en minutos) de los productos en el carrito
       let maxDuration = 0;
       cart.forEach(item => {
-        const prod = taquillaProducts.entradas.find(p => p.nombre === item.nombre);
-        if (prod && prod.duration) {
-          // Si hay varias entradas, consideramos la mayor duración
-          maxDuration = Math.max(maxDuration, prod.duration);
-        }
+        // Si hay varias entradas, se toma la mayor duración
+        if (esEntrada(item)) maxDuration = Math.max(maxDuration, duracionDe(item));
       });
 
       if (maxDuration > 0) {
@@ -294,7 +176,7 @@ const PaymentModal = ({ area, onClose }) => {
       // Primero la venta (lo importante). El inventario se descuenta después y, si falla,
       // no bloquea el cobro ni provoca doble descuento al reintentar.
       await addDoc(collection(db, 'ventas'), ventaData);
-      updateInventoryForSales(cart);
+      updateInventoryForSales(cart, getByArea('Cafeteria'));
       
       // Imprimir el ticket de manera sincrona después de enviar a Firebase
       document.body.classList.add('print-ticket');

@@ -11,6 +11,7 @@ import { useProductos } from '../context/ProductosContext';
 import { useCart } from '../context/CartContext';
 import { db } from '../config/firebase';
 import { doc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { recetaDeProducto } from '../data/insumos';
 
 const BEBIDA_TO_INVENTARIO = {
   "Coca cola": "Coca Cola Original",
@@ -47,11 +48,13 @@ const getLocalTodayStr = () => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
-const getStockBebida = (nombreBebida, inventarioData) => {
+const getStockBebida = (producto, inventarioData) => {
   if (!inventarioData || Object.keys(inventarioData).length === 0) return null;
+  const nombreBebida = producto.nombre;
 
-  // 1. Mapeo específico
-  const mapped = BEBIDA_TO_INVENTARIO[nombreBebida];
+  // 1. Insumo principal de su receta (la configurada en Admin o la de defecto); si no tiene
+  //    receta, el mapeo de nombres de siempre.
+  const mapped = recetaDeProducto(producto)[0]?.insumo || BEBIDA_TO_INVENTARIO[nombreBebida];
   if (mapped && inventarioData[mapped] !== undefined) {
     const item = inventarioData[mapped];
     return typeof item === 'object' && item !== null ? (item.final ?? item.inicial ?? 0) : Number(item) || 0;
@@ -242,7 +245,7 @@ const PosCafeteria = () => {
             {bebidas.map((product, idx) => {
               const stock = (product.stock !== undefined && product.stock !== null)
                 ? product.stock
-                : getStockBebida(product.nombre, inventarioProductos);
+                : getStockBebida(product, inventarioProductos);
               return (
                 <ProductCard 
                   key={`beb-${idx}`} 
