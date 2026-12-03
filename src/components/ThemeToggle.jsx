@@ -1,8 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 
+// Pantallas que NO tienen barra lateral (la barra lateral ya trae su propio botón de tema).
+const RUTAS_SIN_BARRA = ['/', '/admin', '/admin/inventario'];
+
 const ThemeToggle = () => {
-  const pathname = window.location.pathname;
+  // La app usa rutas con # (HashRouter): window.location.pathname siempre era "/", por eso
+  // el botón flotante aparecía en todas las pantallas, encima de la barra lateral.
+  const { pathname } = useLocation();
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'light';
@@ -13,13 +19,12 @@ const ThemeToggle = () => {
     localStorage.setItem('theme', theme);
   }, [theme]);
 
+  // Se toma el tema actual de la página (la barra lateral pudo haberlo cambiado).
   const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   };
 
-  // El Sidebar ya incluye el toggle en todas las páginas autenticadas.
-  // Solo mostramos el botón flotante en la pantalla de login.
-  if (pathname !== '/') {
+  if (!RUTAS_SIN_BARRA.includes(pathname)) {
     return null;
   }
 
