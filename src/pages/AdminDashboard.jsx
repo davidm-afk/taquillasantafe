@@ -299,6 +299,13 @@ const AdminDashboard = () => {
           </button>
           <button
             className="neu-button"
+            onClick={() => navigate('/admin/pases')}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-orange)' }}
+          >
+            🎫 Pases anuales
+          </button>
+          <button
+            className="neu-button"
             onClick={() => navigate('/admin/contrasenas')}
             style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-orange)' }}
           >

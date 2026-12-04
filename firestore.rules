@@ -125,6 +125,18 @@ service cloud.firestore {
       allow read, write: if esAdmin();
     }
 
+    // Pases anuales: Taquilla los registra la primera vez y suma visitas; Admin edita o cancela.
+    match /pases/{folio} {
+      allow read, create: if tieneRol(['Admin', 'Taquilla']);
+      allow update: if esAdmin()
+        || (tieneRol(['Taquilla']) && soloCambia(['visitas', 'ultimaVisita', 'ultimaVisitaDia']));
+      allow delete: if esAdmin();
+    }
+    match /visitasPase/{id} {
+      allow read, create: if tieneRol(['Admin', 'Taquilla']);
+      allow update, delete: if esAdmin();
+    }
+
     // Cualquier otra colección: nadie.
     match /{documento=**} {
       allow read, write: if false;

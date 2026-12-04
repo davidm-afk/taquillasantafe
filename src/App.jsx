@@ -16,6 +16,7 @@ import AdminContrasenas from './pages/AdminContrasenas';
 import AdminWaivers from './pages/AdminWaivers';
 import AdminMetricas from './pages/AdminMetricas';
 import AdminCompras from './pages/AdminCompras';
+import AdminPases from './pages/AdminPases';
 import ThemeToggle from './components/ThemeToggle';
 import AmbienteBanner from './components/AmbienteBanner';
 import ConexionBanner from './components/ConexionBanner';
@@ -45,6 +46,7 @@ const AppRoutes = () => {
       <Route path="/admin/waivers" element={<ProtectedRoute allowedRoles={['Admin']}><AdminWaivers /></ProtectedRoute>} />
       <Route path="/admin/metricas" element={<ProtectedRoute allowedRoles={['Admin']}><AdminMetricas /></ProtectedRoute>} />
       <Route path="/admin/compras" element={<ProtectedRoute allowedRoles={['Admin']}><AdminCompras /></ProtectedRoute>} />
+      <Route path="/admin/pases" element={<ProtectedRoute allowedRoles={['Admin']}><AdminPases /></ProtectedRoute>} />
       <Route path="/eventos" element={<ProtectedRoute allowedRoles={['Eventos']}><Eventos /></ProtectedRoute>} />
       <Route path="/inventario" element={<ProtectedRoute allowedRoles={['Taquilla', 'Cafeteria', 'Admin']}><Inventario /></ProtectedRoute>} />
       <Route path="/waiver" element={<ProtectedRoute allowedRoles={['Waiver', 'Admin']}><Waiver /></ProtectedRoute>} />

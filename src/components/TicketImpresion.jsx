@@ -119,6 +119,11 @@ const TicketImpresion = ({ user, cart, total, method, received, change, pagoEfec
               <strong style={{ fontSize: '12px' }}>$0.00</strong>
             </div>
           </>
+        ) : method === 'Pase anual' ? (
+          <div className="ticket-item">
+            <span>Forma de Pago:</span>
+            <strong style={{ textTransform: 'uppercase' }}>PASE ANUAL</strong>
+          </div>
         ) : method === 'Transferencia' ? (
           <>
             <div className="ticket-item">

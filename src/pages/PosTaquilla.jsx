@@ -11,6 +11,7 @@ import { useProductos } from '../context/ProductosContext';
 import { useCart } from '../context/CartContext';
 import ColaWaivers from '../components/ColaWaivers';
 import BuscarClienteModal from '../components/BuscarClienteModal';
+import PaseAnualModal from '../components/PaseAnualModal';
 import { useWaiversPendientes } from '../components/useWaiversPendientes';
 
 const PosTaquilla = () => {
@@ -33,6 +34,7 @@ const PosTaquilla = () => {
   // Cliente encontrado con "Buscar cliente" (se registró otro día y no vuelve a firmar).
   const [clienteBuscado, setClienteBuscado] = React.useState(null);
   const [buscandoCliente, setBuscandoCliente] = React.useState(false);
+  const [paseAnual, setPaseAnual] = React.useState(false);
   const clienteSel = clienteBuscado
     || clientesEnEspera.find(c => c.id === clienteSelId) || null; // si otra caja lo atendió, se deselecciona solo
   const seleccionarCliente = (c) => {
@@ -303,8 +305,11 @@ const PosTaquilla = () => {
         seleccionado={clienteSel}
         onSeleccionar={seleccionarCliente}
         onBuscar={() => setBuscandoCliente(true)}
+        onPaseAnual={() => setPaseAnual(true)}
         usuario={user?.nombre}
       />
+
+      {paseAnual && <PaseAnualModal onClose={() => setPaseAnual(false)} />}
 
       {buscandoCliente && (
         <BuscarClienteModal

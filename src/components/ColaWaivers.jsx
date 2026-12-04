@@ -6,7 +6,7 @@ import { db } from '../config/firebase';
 
 const hora = (ts) => (ts ? new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '');
 
-const ColaWaivers = ({ clientes = [], seleccionado, onSeleccionar, onBuscar, usuario }) => {
+const ColaWaivers = ({ clientes = [], seleccionado, onSeleccionar, onBuscar, onPaseAnual, usuario }) => {
   const seleccionadoDeOtroDia = seleccionado && !clientes.some(c => c.id === seleccionado.id) ? seleccionado : null;
   const descartar = async (c) => {
     if (!window.confirm(`¿Quitar a ${c.adulto?.nombreCompleto} de la lista? (por ejemplo, si se fue sin pagar)`)) return;
@@ -29,6 +29,12 @@ const ColaWaivers = ({ clientes = [], seleccionado, onSeleccionar, onBuscar, usu
         style={{ padding: '10px', marginBottom: 12, color: 'var(--accent-orange)', fontWeight: 'bold' }}>
         🔍 Buscar cliente
       </button>
+      {onPaseAnual && (
+        <button type="button" className="neu-button" onClick={onPaseAnual}
+          style={{ padding: '10px', marginBottom: 12, color: 'var(--accent-blue)', fontWeight: 'bold' }}>
+          🎫 Pase anual
+        </button>
+      )}
       {seleccionadoDeOtroDia && (
         <div className="neu-box" style={{ padding: '10px 12px', borderRadius: 12, marginBottom: 12, border: '2px solid var(--accent-orange)', boxShadow: 'var(--shadow-inset)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
