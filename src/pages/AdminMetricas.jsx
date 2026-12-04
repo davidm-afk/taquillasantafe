@@ -90,15 +90,17 @@ const AdminMetricas = () => {
   const porDia = c.dias.map(d => ({ etiqueta: fechaCorta(d.fecha), valor: d.total, detalle: `${DIAS_SEMANA[new Date(`${d.fecha}T12:00`).getDay()]} ${fechaCorta(d.fecha)} · ${d.tickets} tickets` }));
   const porSemana = ORDEN_SEMANA.map(i => ({ etiqueta: DIAS_SEMANA[i].slice(0, 3), valor: c.promedioDiaSemana[i], detalle: `${DIAS_SEMANA[i]} · promedio de ${c.diasPorSemana[i]} día(s)` }));
   const horas = c.porHora.map((v, h) => ({ h, v }));
-  const conVenta = horas.filter(x => x.v > 0);
+  const maxHora = Math.max(0, ...horas.map(x => x.v));
+  const conVenta = horas.filter(x => x.v > maxHora * 0.005);
   const hIni = conVenta.length ? Math.min(...conVenta.map(x => x.h)) : 9;
   const hFin = conVenta.length ? Math.max(...conVenta.map(x => x.h)) : 21;
   const porHora = horas.filter(x => x.h >= hIni && x.h <= hFin).map(x => ({ etiqueta: `${x.h}h`, valor: x.v, detalle: `${x.h}:00 a ${x.h}:59` }));
-  const top = [...c.productos].sort((a, b) => b[medidaTop] - a[medidaTop]).slice(0, 10)
+  const top = c.productos.filter(p => !p.sinDetalle).sort((a, b) => b[medidaTop] - a[medidaTop]).slice(0, 10)
     .map(p => ({ etiqueta: p.nombre, nota: area ? null : NOMBRE_AREA[p.area], valor: p[medidaTop], color: COLOR_AREA[p.area] }));
   const mejorDia = [...c.dias].sort((a, b) => b.total - a.total)[0];
   const mejorSemana = ORDEN_SEMANA.reduce((m, i) => (c.promedioDiaSemana[i] > c.promedioDiaSemana[m] ? i : m), ORDEN_SEMANA[0]);
   const mejorHora = horas.reduce((m, x) => (x.v > m.v ? x : m), { h: null, v: 0 });
+  const mejorProducto = c.productos.find(p => !p.sinDetalle);
 
   const exportar = () => {
     const filas = [['Producto', 'Caja', 'Vendidos', 'Ingresos', 'Costo', 'Utilidad', 'Margen %']];
@@ -169,7 +171,7 @@ const AdminMetricas = () => {
             {!unDia && mejorDia && <>📅 Mejor día: <strong>{DIAS_SEMANA[new Date(`${mejorDia.fecha}T12:00`).getDay()]} {fechaCorta(mejorDia.fecha)}</strong> con {pesos(mejorDia.total)}. </>}
             {!unDia && <>📈 El día de la semana que más vende: <strong>{DIAS_SEMANA[mejorSemana]}</strong> (promedio {pesos(c.promedioDiaSemana[mejorSemana])}). </>}
             {mejorHora.h !== null && <>⏰ Hora pico: <strong>{mejorHora.h}:00 a {mejorHora.h}:59</strong>. </>}
-            {c.productos[0] && <>🏆 Producto con más ingresos: <strong>{c.productos[0].nombre}</strong> ({pesos(c.productos[0].total)}).</>}
+            {mejorProducto && <>🏆 Producto con más ingresos: <strong>{mejorProducto.nombre}</strong> ({pesos(mejorProducto.total)}).</>}
           </div>
         )}
 
@@ -186,16 +188,18 @@ const AdminMetricas = () => {
               <BarrasVerticales datos={porSemana} />
             </TarjetaGrafica>
           )}
-          <TarjetaGrafica titulo="Horas pico" subtitulo="Ventas por hora del día (suma del periodo)"
-            tabla={{ columnas: ['Hora', 'Ventas'], filas: porHora.map(h => [h.detalle, pesos(h.valor)]) }}>
-            <BarrasVerticales datos={porHora} />
-          </TarjetaGrafica>
+          {area !== 'Eventos' && (
+            <TarjetaGrafica titulo="Horas pico" subtitulo={`Ventas por hora del día (suma del periodo)${area ? '' : ' · Taquilla y Cafetería'}`}
+              tabla={{ columnas: ['Hora', 'Ventas'], filas: porHora.map(h => [h.detalle, pesos(h.valor)]) }}>
+              <BarrasVerticales datos={porHora} />
+            </TarjetaGrafica>
+          )}
           {!area && (
             <TarjetaGrafica titulo="Ventas por caja" subtitulo="Taquilla, Cafetería y Eventos (abonos)">
               <BarrasHorizontales datos={AREAS.map(a => ({ etiqueta: NOMBRE_AREA[a], valor: c.porArea[a].total, color: COLOR_AREA[a], nota: `${c.porArea[a].tickets} tickets` }))} />
             </TarjetaGrafica>
           )}
-          <TarjetaGrafica titulo={`Top 10 productos · ${nombreArea}`} subtitulo={medidaTop === 'total' ? 'Por ingresos' : 'Por unidades vendidas'}
+          <TarjetaGrafica titulo={`Top 10 productos · ${nombreArea}`} subtitulo={`${medidaTop === 'total' ? 'Por ingresos' : 'Por unidades vendidas'} · sin abonos de eventos ni ventas antiguas sin detalle`}
             accion={(
               <button type="button" onClick={() => setMedidaTop(m => (m === 'total' ? 'qty' : 'total'))}
                 style={{ fontSize: '0.75rem', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--viz-reja)', background: 'transparent', color: 'var(--viz-texto-2)', cursor: 'pointer' }}>

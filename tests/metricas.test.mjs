@@ -37,6 +37,9 @@ test('varios días: suma, promedio por día de la semana y filtro por caja', () 
   assert.equal(c.promedioDiaSemana[6], (5506 + 117) / 2);
   assert.equal(c.promedioDiaSemana[1], 0);
   assert.equal(c.productos[0].nombre, 'Abonos de eventos');
+  assert.ok(c.productos[0].sinDetalle);
+  assert.equal(c.porHora[17], 0, 'los abonos de Eventos no cuentan en horas pico');
+  assert.equal(c.porHora[13], 506 + 117);
   const caf = combinarResumenes([r1, r2, r3], 'Cafeteria');
   assert.equal(caf.total, 234);
   assert.equal(caf.tickets, 2);

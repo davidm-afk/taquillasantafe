@@ -5,7 +5,7 @@
 // arman ese resumen y las que suman varios días.
 import { recetaDeProducto } from './insumos.js';
 
-export const VERSION_RESUMEN = 1;
+export const VERSION_RESUMEN = 2;
 export const AREAS = ['Taquilla', 'Cafeteria', 'Eventos'];
 export const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 export const METODOS = ['Efectivo', 'Tarjeta', 'Transferencia', 'Link de pago/CLIP'];
@@ -48,7 +48,7 @@ export const montosPorMetodo = (venta) => {
 export const renglonesDeVenta = (venta) => {
   const area = venta.area || 'Otra';
   if (!Array.isArray(venta.cart) || venta.cart.length === 0) {
-    return [{ area, nombre: area === 'Eventos' ? 'Abonos de eventos' : 'Venta sin detalle', qty: 1, total: num(venta.total), bebidas: {} }];
+    return [{ area, nombre: area === 'Eventos' ? 'Abonos de eventos' : 'Ventas antiguas sin detalle', qty: 1, total: num(venta.total), bebidas: {}, sinDetalle: true }];
   }
   return venta.cart.map(item => {
     const qty = parseInt(item.qty) || 1;
@@ -72,7 +72,7 @@ const vacio = () => ({
 
 const sumarProducto = (mapa, r) => {
   const clave = `${r.area}|${r.nombre}`;
-  const p = mapa.get(clave) || { area: r.area, nombre: r.nombre, qty: 0, total: 0, bebidas: {} };
+  const p = mapa.get(clave) || { area: r.area, nombre: r.nombre, qty: 0, total: 0, bebidas: {}, ...(r.sinDetalle ? { sinDetalle: true } : {}) };
   p.qty += r.qty;
   p.total += r.total;
   Object.entries(r.bebidas || {}).forEach(([b, n]) => { p.bebidas[b] = (p.bebidas[b] || 0) + n; });
@@ -115,7 +115,10 @@ export const combinarResumenes = (resumenes, area = null) => {
     c.diasPorSemana[ds] += 1;
     AREAS.forEach(a => { c.porArea[a].total += r.porArea?.[a]?.total || 0; c.porArea[a].tickets += r.porArea?.[a]?.tickets || 0; });
     const fuente = area ? (r.porArea?.[area] || {}) : r;
-    (fuente.porHora || []).forEach((x, h) => { c.porHora[h] += x; });
+    // Horas: los abonos de Eventos se guardan a las 12:00 del día que se escribe (no tienen
+    // hora real), así que con las 3 cajas las horas se calculan con Taquilla y Cafetería.
+    const horas = area ? [fuente.porHora] : ['Taquilla', 'Cafeteria'].map(a => r.porArea?.[a]?.porHora);
+    horas.forEach(lista => (lista || []).forEach((x, h) => { c.porHora[h] += x; }));
     Object.entries(fuente.porMetodo || {}).forEach(([m, x]) => { c.porMetodo[m] = (c.porMetodo[m] || 0) + x; });
     (r.productos || []).filter(p => !area || p.area === area).forEach(p => sumarProducto(productos, p));
   });
