@@ -107,6 +107,39 @@ Si presionas **COMPLETAR ORDEN** sin elegir cliente, el sistema pregunta:
 2. Agrega observaciones si hay diferencia.
 3. **Finalizar e Imprimir Ticket.**
 
+### Pase anual
+
+Los clientes con **pase anual** no pagan su entrada: se registra su visita. Botón **🎫 Pase anual** en la columna derecha.
+
+![Escanear el pase](img/taquilla-pase-buscar.png)
+
+1. Busca el pase de una de tres formas:
+   - **📷 Escanear QR:** el cliente muestra el código de su pase frente a la cámara de la tablet.
+   - **🔢 Folio:** escribe el folio del pase (por ejemplo SZ-2611-UNG7NUMP; no importan guiones ni mayúsculas).
+   - **🔍 Nombre:** nombre o apellidos del titular o del adulto responsable.
+2. Revisa la tarjeta: titular, vigencia y visitas. Debe decir **✅ Pase vigente**.
+3. Revisa la **hora de salida** (sugerida a 2 horas; déjala vacía si no hay límite).
+4. **Registrar visita e imprimir.** Sale el ticket con el nombre, el folio del pase y la hora de salida.
+
+![Pase encontrado](img/taquilla-pase-encontrado.png)
+
+**Registro por primera vez.** Si el pase nunca se ha usado, aparece **"Registro por primera vez"**. Si escaneaste el QR, los datos ya vienen llenos.
+
+![Registro por primera vez](img/taquilla-pase-nuevo.png)
+
+1. Compara los datos con el pase que te muestra el cliente (el QR por sí solo no comprueba que el pase sea auténtico).
+2. Completa lo que falte: adulto responsable si el titular es menor, celular y correo.
+3. Si ya firmó la responsiva en el kiosco, elígela en la lista.
+4. Marca **"Revisé el pase del cliente…"** y presiona **Registrar pase**. Después registra la visita como siempre.
+
+**Avisos:**
+
+- **Ya registró visita hoy:** una segunda visita el mismo día necesita la contraseña de Administración.
+- **Pase VENCIDO o CANCELADO:** no se puede registrar la visita; el cliente debe pagar su entrada o renovar.
+- **El QR no coincide con lo registrado:** revisa con el cliente antes de dejarlo pasar.
+
+![Visita repetida](img/taquilla-pase-repetido.png)
+
 ### Producto que no está en la lista
 
 Abajo hay un formulario para agregar un producto con nombre y precio (como entrada o como adicional). Úsalo solo cuando te lo indiquen.

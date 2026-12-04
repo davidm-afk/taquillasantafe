@@ -87,6 +87,7 @@ tests/           pruebas con node:test (npm test)
 | `usuarios` / `alias` | Perfil de cada uno de los 5 usuarios (nombre, rol, activo) y usuario → cuenta. |
 | `publico` | Solo para saber si hay conexión con el servidor (se lee sin sesión). |
 | `resumenesDiarios` | Resumen de cada día cerrado para Métricas (un día = una lectura). Se borra solo si se edita o elimina una venta de ese día. |
+| `pases` / `visitasPase` | Pases anuales (id = folio del pase) y cada visita registrada (mismo id que su venta de $0). |
 | `proveedores` / `pedidos` | Compras: proveedores con los insumos que surten y pedidos (borrador → enviado → recibido). |
 
 `configuracion/costos` guarda el costo por unidad de cada insumo; con las recetas da el costo de cada producto.

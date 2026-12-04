@@ -54,7 +54,8 @@ Arriba están los botones de las otras secciones de Admin:
 - **📊 Métricas:** gráficas de ventas, productos más vendidos y utilidad (sección 8).
 - **🛒 Compras:** costos de insumos, margen, proveedores y pedidos (sección 9).
 - **📝 Waiver:** registros de la responsiva (sección 7).
-- **🔑 Contraseñas:** contraseñas de cada usuario (sección 10).
+- **🎫 Pases anuales:** pases registrados y sus visitas (sección 10).
+- **🔑 Contraseñas:** contraseñas de cada usuario (sección 11).
 
 ### Cajas del día
 
@@ -245,7 +246,28 @@ Da de alta a cada proveedor: nombre, contacto, celular (para WhatsApp), correo, 
 
 ---
 
-## 10. Contraseñas
+## 10. Pases anuales
+
+Los pases se registran en Taquilla **la primera vez que el titular viene a saltar** (escaneando su QR, con su folio o capturando sus datos). Cada visita queda como venta de $0 con ticket y hora de salida, así que aparece en Invitados activos y en el registro de ventas sin cambiar el dinero del corte.
+
+![Pases anuales](img/admin-pases.png)
+
+- **Indicadores:** pases registrados, vigentes, que vencen en 30 días, vencidos y visitas del mes.
+- **Filtros:** Todos, Vigentes, Vencen en 30 días, Vencidos, Cancelados, y buscador por nombre, folio o celular.
+- **Ver:** datos del pase y su **historial de visitas** (fecha, ticket, hora de salida y cajero). Aquí puedes corregir datos, **cancelar** el pase (ya no deja registrar visitas) o **reactivarlo**.
+- **Exportar a Excel** la lista que estás viendo.
+
+![Detalle de un pase](img/admin-pase-detalle.png)
+
+Reglas que aplica Taquilla:
+
+- Una visita por día. La segunda la autoriza Admin con su contraseña (queda registrado quién autorizó).
+- No deja registrar visitas de pases vencidos, cancelados o que todavía no inician.
+- Avisa si los datos del QR no coinciden con lo registrado o si el pase es de otra sucursal.
+
+---
+
+## 11. Contraseñas
 
 ![Contraseñas](img/admin-contrasenas.png)
 
@@ -264,7 +286,7 @@ Cuándo cambiarlas:
 
 ---
 
-## 11. Arqueo de caja
+## 12. Arqueo de caja
 
 En cualquier momento del día, en Taquilla, Cafetería o Eventos:
 
@@ -276,7 +298,7 @@ En cualquier momento del día, en Taquilla, Cafetería o Eventos:
 
 ---
 
-## 12. Sin internet
+## 13. Sin internet
 
 Si se cae el internet:
 
@@ -288,7 +310,7 @@ Si se cae el internet:
 
 ---
 
-## 13. Problemas frecuentes
+## 14. Problemas frecuentes
 
 | Qué pasa | Qué hacer |
 |---|---|
@@ -302,4 +324,5 @@ Si se cae el internet:
 | El inventario sale negativo | Falta registrar surtidos. Haz un **Conteo físico** para dejarlo en lo real. |
 | Un producto sale "sin costo" en Métricas | Captura el costo de sus insumos en Compras, o su costo por unidad en Inventario de Artículos. |
 | Corregí una venta vieja y Métricas no cambia | Presiona **Recalcular**. |
+| La cámara no abre para escanear el pase | Permite la cámara en el navegador (ícono del candado junto a la dirección) o usa el folio o el nombre. |
 | La pantalla dice "Cargando..." mucho tiempo | Revisa el internet y recarga la página. |

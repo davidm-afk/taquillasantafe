@@ -6,20 +6,23 @@ import { useEffect, useRef, useState } from 'react';
 const LectorQR = ({ onLeido, onCancelar }) => {
   const video = useRef(null);
   const [error, setError] = useState('');
-  const terminado = useRef(false);
   // La cámara se abre una sola vez aunque el componente padre se vuelva a dibujar.
   const alLeer = useRef(onLeido);
   useEffect(() => { alLeer.current = onLeido; }, [onLeido]);
 
   useEffect(() => {
+    // "activo" es de esta apertura de la cámara: al cerrar (o si React vuelve a montar el
+    // componente), la lectura anterior se detiene sin afectar a la nueva.
+    let activo = true;
     let flujo = null;
     let cuadro = null;
+    let espera = null;
     let lienzo = null;
     let detector = null;
     let jsQR = null;
 
     const leer = async () => {
-      if (terminado.current) return;
+      if (!activo) return;
       const v = video.current;
       if (v && v.readyState >= 2) {
         try {
@@ -37,15 +40,15 @@ const LectorQR = ({ onLeido, onCancelar }) => {
             const img = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
             texto = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })?.data || null;
           }
-          if (texto) {
-            terminado.current = true;
+          if (texto && activo) {
+            activo = false;
             if (navigator.vibrate) navigator.vibrate(80);
             alLeer.current(texto);
             return;
           }
         } catch (err) { console.warn('Lectura de QR:', err); }
       }
-      cuadro = requestAnimationFrame(() => { setTimeout(leer, 120); });
+      cuadro = requestAnimationFrame(() => { espera = setTimeout(leer, 120); });
     };
 
     (async () => {
@@ -60,11 +63,12 @@ const LectorQR = ({ onLeido, onCancelar }) => {
         }
         if (!detector) jsQR = (await import('jsqr')).default;
         flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-        if (terminado.current) { flujo.getTracks().forEach(t => t.stop()); return; }
+        if (!activo) { flujo.getTracks().forEach(t => t.stop()); return; }
         video.current.srcObject = flujo;
         await video.current.play().catch(() => {});
         leer();
       } catch (err) {
+        if (!activo) return;
         console.error(err);
         setError(err?.name === 'NotAllowedError'
           ? 'No se dio permiso para usar la cámara. Permítelo en el navegador (ícono del candado) e intenta de nuevo.'
@@ -73,8 +77,9 @@ const LectorQR = ({ onLeido, onCancelar }) => {
     })();
 
     return () => {
-      terminado.current = true;
+      activo = false;
       if (cuadro) cancelAnimationFrame(cuadro);
+      if (espera) clearTimeout(espera);
       if (flujo) flujo.getTracks().forEach(t => t.stop());
     };
   }, []);
