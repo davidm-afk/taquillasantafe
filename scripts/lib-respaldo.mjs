@@ -8,7 +8,7 @@ import { produccion, pruebas } from '../src/config/firebaseConfigs.js';
 // Colecciones que usa la app (el SDK web no puede listarlas solo). El respaldo las guarda todas.
 export const COLECCIONES = [
   'productos', 'ventas', 'reservaciones', 'cajas', 'inventario', 'configuracion', 'contadores',
-  'cuentasAbiertas', 'waivers', 'waiverFirmas', 'usuarios', 'alias',
+  'cuentasAbiertas', 'waivers', 'waiverFirmas', 'usuarios', 'alias', 'proveedores', 'pedidos',
 ];
 // Las que se copian de producción a pruebas. Usuarios y cuentas NO (cada base tiene los suyos)
 // ni las responsivas (datos personales y firmas de clientes y menores).

@@ -2,33 +2,16 @@
 // Todas escriben con transacción sobre el documento del día, así no pisan las ventas que se
 // estén registrando al mismo tiempo desde Cafetería.
 import { useMemo, useState } from 'react';
-import { doc, collection, query, where, orderBy, limit, getDocs, runTransaction, setDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
+import { actualizarDia, registrarSurtido } from '../utils/inventario';
 import { db } from '../config/firebase';
 import { X, Save } from 'lucide-react';
 import {
-  CATEGORIAS_INSUMOS, getCategoriaInsumo, nombresInsumos, filaInicial, filaNormalizada,
-  aplicarSurtido, aplicarConteo,
+  CATEGORIAS_INSUMOS, getCategoriaInsumo, nombresInsumos, filaNormalizada, aplicarConteo,
 } from '../data/insumos';
 
 const caja = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 };
 const panel = { width: '100%', maxWidth: 640, maxHeight: '90vh', overflowY: 'auto', padding: 26, background: 'var(--bg-color)' };
-
-// Aplica cambios a varias filas del día dentro de una transacción. Si el día aún no existe,
-// se crea a partir del final del día anterior (igual que al vender).
-const actualizarDia = async (fecha, cambios, movimiento) => {
-  const ref = doc(db, 'inventario', fecha);
-  const prevSnap = await getDocs(query(collection(db, 'inventario'), where('fecha', '<', fecha), orderBy('fecha', 'desc'), limit(1)));
-  const previos = prevSnap.empty ? {} : (prevSnap.docs[0].data().productos || {});
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    const data = snap.exists() ? snap.data() : { fecha, productos: {} };
-    const productos = { ...(data.productos || {}) };
-    if (!snap.exists()) nombresInsumos(previos).forEach(n => { productos[n] = filaInicial(previos[n]); });
-    Object.entries(cambios).forEach(([nombre, fn]) => { productos[nombre] = fn(productos[nombre] || filaInicial(null)); });
-    const movimientos = [...(data.movimientos || []), { ...movimiento, fecha: Date.now() }];
-    tx.set(ref, { ...data, fecha, productos, movimientos });
-  });
-};
 
 // ─── Registrar surtido ────────────────────────────────────────────────────────
 export const SurtidoModal = ({ fecha, usuario, onClose, onDone }) => {
@@ -46,15 +29,7 @@ export const SurtidoModal = ({ fecha, usuario, onClose, onDone }) => {
     setGuardando(true);
     setError('');
     try {
-      const cambios = {};
-      validas.forEach(f => {
-        const anterior = cambios[f.insumo];
-        cambios[f.insumo] = (fila) => aplicarSurtido(anterior ? anterior(fila) : fila, f.cantidad);
-      });
-      await actualizarDia(fecha, cambios, {
-        tipo: 'surtido', por: usuario || 'Desconocido', nota: nota.trim(),
-        detalle: validas.map(f => ({ insumo: f.insumo, cantidad: parseInt(f.cantidad) })),
-      });
+      await registrarSurtido(fecha, validas, usuario, nota);
       onDone(`Surtido registrado: ${validas.map(f => `${f.cantidad} ${f.insumo}`).join(', ')}.`);
     } catch (err) {
       console.error(err);

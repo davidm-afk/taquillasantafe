@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { guardarVentaConFolio } from './ventas';
+import { invalidarResumen } from './metricas';
 
 const descripcionLegacy = (folio) => `Anticipo/Abono - Folio ${folio}`;
 
@@ -40,10 +41,14 @@ const ventasDeAbono = async (abono) => {
 // Devuelve cuántas ventas se borraron (0 si era un abono viejo sin venta encontrada).
 export const eliminarAbonoYVenta = async ({ reservacionId, abono }) => {
   const ventaIds = await ventasDeAbono(abono);
+  // Fechas de esas ventas, para que las métricas de esos días se vuelvan a calcular.
+  const fechas = (await Promise.all(ventaIds.map(id => getDoc(doc(db, 'ventas', id)).catch(() => null))))
+    .map(s => (s && s.exists() ? s.data().timestamp : null));
   const lote = writeBatch(db);
   lote.update(doc(db, 'reservaciones', reservacionId), { abonos: arrayRemove(abono) });
   ventaIds.forEach(id => lote.delete(doc(db, 'ventas', id)));
   await lote.commit();
+  fechas.forEach(ts => invalidarResumen(ts));
   return ventaIds.length;
 };
 
@@ -80,4 +85,5 @@ export const eliminarVentaDeAbono = async (venta, encontrado) => {
     lote.update(doc(db, 'reservaciones', encontrado.reservacionId), { abonos: arrayRemove(encontrado.abono) });
   }
   await lote.commit();
+  invalidarResumen(venta.timestamp);
 };

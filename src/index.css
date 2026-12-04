@@ -245,3 +245,23 @@ body {
   }
 }
 
+
+/* ── Gráficas de métricas (paleta validada; modo oscuro con sus propios tonos) ── */
+.viz-root {
+  --viz-superficie: #ffffff;
+  --viz-texto: #191919;
+  --viz-texto-2: #666666;
+  --viz-reja: #e5e5e5;
+  --serie-1: #257de0; /* azul: Taquilla y series sencillas */
+  --serie-2: #f47230; /* naranja: Cafetería */
+  --serie-3: #00b894; /* aqua: Eventos */
+}
+[data-theme="dark"] .viz-root {
+  --viz-superficie: #191919;
+  --viz-texto: #efefef;
+  --viz-texto-2: #9c9c9c;
+  --viz-reja: #333333;
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
+}

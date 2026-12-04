@@ -45,6 +45,8 @@ const ProductoModal = ({ area, onClose, productoEdit = null, onSave }) => {
   const [duracion, setDuracion] = useState(productoEdit ? String(duracionDe(productoEdit)) : '0');
   const [calcetas, setCalcetas] = useState(productoEdit ? String(calcetasDe(productoEdit)) : '0');
   const [imagen, setImagen] = useState(productoEdit?.imagen || '');
+  // Costo por unidad capturado a mano (para productos sin receta: entradas, calcetas...).
+  const [costo, setCosto] = useState(productoEdit?.costo !== undefined && productoEdit?.costo !== null ? String(productoEdit.costo) : '');
   // Cafetería: receta de insumos (la del producto o la que se usaba por defecto).
   const [receta, setReceta] = useState(() => recetaDeProducto(productoEdit || { nombre: '' }).map(r => ({ ...r })));
   const [saving, setSaving] = useState(false);
@@ -59,6 +61,7 @@ const ProductoModal = ({ area, onClose, productoEdit = null, onSave }) => {
       area, nombre: nombre.trim(), precio: parseFloat(precio) || 0,
       categoria, emoji, subtitle, precioAbierto,
       tipoCobro, incluyePastel, incluyeDecoracion,
+      costo: costo.trim() === '' ? null : Math.max(0, parseFloat(costo) || 0),
     };
     if (area === 'Taquilla' || area === 'Cafeteria') datos.imagen = imagen;
     if (esEntrada) {
@@ -102,10 +105,17 @@ const ProductoModal = ({ area, onClose, productoEdit = null, onSave }) => {
             <input className="neu-input" type="number" value={precio} onChange={e => setPrecio(e.target.value)} placeholder="0.00" disabled={precioAbierto} style={{ width:'100%' }} />
           </div>
           <div style={{ flex:1 }}>
+            <label style={etiqueta}>COSTO POR UNIDAD ($, opcional)</label>
+            <input className="neu-input" type="number" min="0" value={costo} onChange={e => setCosto(e.target.value)} placeholder={area === 'Cafeteria' ? 'Se calcula con la receta' : '0.00'} style={{ width:'100%' }} />
+          </div>
+          <div style={{ flex:1 }}>
             <label style={etiqueta}>EMOJI</label>
             <input className="neu-input" value={emoji} onChange={e => setEmoji(e.target.value)} style={{ width:'100%' }} />
           </div>
         </div>
+        <p style={{ fontSize:'0.75rem', color:'var(--text-muted)', margin:'-8px 0 14px 0' }}>
+          El costo se usa para calcular la utilidad en Métricas. Si el producto tiene receta y sus insumos tienen costo (Admin › Compras), se calcula solo.
+        </p>
 
         {(area === 'Taquilla') && (
           <label style={{ display:'flex', alignItems:'center', gap:8, marginBottom:14, cursor:'pointer', fontSize:'0.9rem' }}>

@@ -51,8 +51,10 @@ Cómo se conecta todo:
 Arriba están los botones de las otras secciones de Admin:
 
 - **📦 Inventario de Artículos:** productos y precios (sección 5).
+- **📊 Métricas:** gráficas de ventas, productos más vendidos y utilidad (sección 8).
+- **🛒 Compras:** costos de insumos, margen, proveedores y pedidos (sección 9).
 - **📝 Waiver:** registros de la responsiva (sección 7).
-- **🔑 Contraseñas:** contraseñas de cada usuario (sección 8).
+- **🔑 Contraseñas:** contraseñas de cada usuario (sección 10).
 
 ### Cajas del día
 
@@ -114,6 +116,7 @@ Al editar un producto:
 - **Nombre, descripción, categoría y precio.** No se permiten dos productos con el mismo nombre en un área.
 - **Precio abierto:** la caja escribe el precio en cada venta (por ejemplo, un pastel especial).
 - **Entradas de Taquilla:** **duración** (minutos de salto, para calcular la hora de salida) y **calcetas incluidas**. Sin duración, la entrada se considera sin límite (como SKY PASS).
+- **Costo por unidad (opcional):** lo que te cuesta el producto, para los que no tienen receta (por ejemplo, entradas o calcetas). Se usa en Métricas para calcular la utilidad.
 - **Imagen** del producto.
 - **Receta (Cafetería):** qué insumos descuenta del inventario cada venta. Por ejemplo, Hamburguesa = pan + carne + queso. Un producto sin receta no descuenta nada.
 
@@ -187,7 +190,62 @@ Es el **concentrado de responsivas** firmadas en el kiosco: una fila por menor, 
 
 ---
 
-## 8. Contraseñas
+## 8. Métricas
+
+![Métricas](img/admin-metricas.png)
+
+Gráficas de las ventas de **las 3 cajas** (o de una sola).
+
+- **Periodo:** Hoy, Últimos 7 días, Este mes, Mes pasado, Últimos 3 meses, Este año, o fechas a elegir.
+- **Caja:** Las 3 cajas, Taquilla, Cafetería o Eventos.
+- **Indicadores:** ventas, tickets, ticket promedio (con el cambio contra el periodo anterior de la misma duración), utilidad estimada y margen.
+- **Resumen en palabras:** mejor día, día de la semana que más vende, hora pico y producto con más ingresos.
+- **Ventas por día**, **Días de mayor venta** (promedio por día de la semana), **Horas pico**, **Ventas por caja**, **Top 10 productos** (por ingresos o por unidades) y **Formas de pago**. Pasa el mouse sobre una barra para ver el valor; **Ver tabla** muestra los números.
+- **Utilidad por producto:** vendidos, ingresos, costo, utilidad y margen de cada producto.
+- **Exportar a Excel** descarga la utilidad por producto y las ventas por día.
+
+![Gráficas de métricas](img/admin-metricas-graficas.png)
+
+Cómo se calcula:
+
+- El **costo** sale de la receta de cada producto con los costos de los insumos (sección 9), o del costo por unidad capturado en el producto. Los productos **sin costo** no cuentan en la utilidad; el indicador de Margen dice qué parte de las ventas tiene costo.
+- **Eventos** cuenta los abonos cobrados en el periodo.
+- Para no gastar lecturas de Firebase, cada día cerrado se guarda resumido. Si corriges ventas de días anteriores, el sistema lo vuelve a calcular solo; **Recalcular** lo fuerza.
+
+---
+
+## 9. Compras y costos
+
+### Costos de insumos
+
+![Costos de insumos](img/admin-compras-costos.png)
+
+Escribe lo que te cuesta **una unidad** de cada insumo (la misma unidad del inventario) y presiona **Guardar costos**. Con eso el sistema calcula el costo de cada producto según su receta.
+
+### Margen por producto
+
+![Margen por producto](img/admin-compras-margen.png)
+
+Para cada producto de Cafetería y Taquilla: precio, costo, utilidad y margen, del más bajo al más alto. ⚠️ marca los que dejan menos de 30%. "Falta" significa que el producto no tiene receta con costo ni costo capturado.
+
+### Proveedores
+
+Da de alta a cada proveedor: nombre, contacto, celular (para WhatsApp), correo, notas y **qué insumos surte**.
+
+### Pedidos
+
+![Nuevo pedido](img/admin-compras-pedido.png)
+
+1. **Nuevo pedido** y elige el proveedor.
+2. **✨ Sugerir lo que falta** agrega los insumos de ese proveedor que están en su mínimo o debajo, con la cantidad para llegar al doble del mínimo. También puedes agregar insumos a mano.
+3. Revisa cantidades y costos y presiona **Guardar y enviar por WhatsApp**: se abre el chat del proveedor con el pedido escrito. También puedes **Guardar borrador**.
+4. Cuando llegue la mercancía: **📥 Recibir**, corrige lo que realmente llegó y su precio, y **Confirmar recepción**. Se suma al inventario de hoy y se actualiza el costo de cada insumo.
+
+> Para que la sugerencia funcione, define los **mínimos** en Inventario › ⚙️ Mínimos.
+
+---
+
+## 10. Contraseñas
 
 ![Contraseñas](img/admin-contrasenas.png)
 
@@ -206,7 +264,7 @@ Cuándo cambiarlas:
 
 ---
 
-## 9. Arqueo de caja
+## 11. Arqueo de caja
 
 En cualquier momento del día, en Taquilla, Cafetería o Eventos:
 
@@ -218,7 +276,7 @@ En cualquier momento del día, en Taquilla, Cafetería o Eventos:
 
 ---
 
-## 10. Sin internet
+## 12. Sin internet
 
 Si se cae el internet:
 
@@ -230,7 +288,7 @@ Si se cae el internet:
 
 ---
 
-## 11. Problemas frecuentes
+## 13. Problemas frecuentes
 
 | Qué pasa | Qué hacer |
 |---|---|
@@ -242,4 +300,6 @@ Si se cae el internet:
 | Me equivoqué de forma de pago | **✏️ Editar** en el registro de ventas. |
 | Se cobró dos veces | **🗑️ Borrar** la venta repetida. |
 | El inventario sale negativo | Falta registrar surtidos. Haz un **Conteo físico** para dejarlo en lo real. |
+| Un producto sale "sin costo" en Métricas | Captura el costo de sus insumos en Compras, o su costo por unidad en Inventario de Artículos. |
+| Corregí una venta vieja y Métricas no cambia | Presiona **Recalcular**. |
 | La pantalla dice "Cargando..." mucho tiempo | Revisa el internet y recarga la página. |

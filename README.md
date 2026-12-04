@@ -86,6 +86,10 @@ tests/           pruebas con node:test (npm test)
 | `waiverFirmas` | La firma (PNG) de cada responsiva, con el mismo id. Solo Admin la ve. |
 | `usuarios` / `alias` | Perfil de cada uno de los 5 usuarios (nombre, rol, activo) y usuario → cuenta. |
 | `publico` | Solo para saber si hay conexión con el servidor (se lee sin sesión). |
+| `resumenesDiarios` | Resumen de cada día cerrado para Métricas (un día = una lectura). Se borra solo si se edita o elimina una venta de ese día. |
+| `proveedores` / `pedidos` | Compras: proveedores con los insumos que surten y pedidos (borrador → enviado → recibido). |
+
+`configuracion/costos` guarda el costo por unidad de cada insumo; con las recetas da el costo de cada producto.
 | `cuentasAbiertas` | Cuentas con nombre de Cafetería, compartidas entre cajas. |
 | `inventario` | Un documento por día: inicial, entrada, merma, cortesía, venta, ajuste y final por insumo; `movimientos` (surtidos y conteos). |
 | `cajas` | Apertura/cierre por área y día, con historial de `cierres` y `reaperturas`. |

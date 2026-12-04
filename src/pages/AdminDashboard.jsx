@@ -9,6 +9,7 @@ import GuestList from '../components/GuestList';
 import CerrarCajaModal from '../components/CerrarCajaModal';
 import { VERSION_LABEL } from '../config/version';
 import { buscarAbonoDeVenta, eliminarVentaDeAbono, folioDeVenta } from '../utils/abonos';
+import { invalidarResumen } from '../utils/metricas';
 
 const AdminDashboard = () => {
   const { logout } = useAuth();
@@ -251,6 +252,7 @@ const AdminDashboard = () => {
       try {
         if (esAbono) await eliminarVentaDeAbono(venta, encontrado);
         else await deleteDoc(doc(db, 'ventas', venta.id));
+        invalidarResumen(venta.timestamp);
         alert("Venta eliminada exitosamente.");
       } catch (err) {
         console.error("Error al eliminar venta:", err);
@@ -273,6 +275,20 @@ const AdminDashboard = () => {
             style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-blue)' }}
           >
             📦 Inventario de Artículos
+          </button>
+          <button
+            className="neu-button"
+            onClick={() => navigate('/admin/metricas')}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-blue)' }}
+          >
+            📊 Métricas
+          </button>
+          <button
+            className="neu-button"
+            onClick={() => navigate('/admin/compras')}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent-orange)' }}
+          >
+            🛒 Compras
           </button>
           <button
             className="neu-button"
@@ -782,6 +798,7 @@ const EditVentaModal = ({ venta, onClose }) => {
       }
 
       await updateDoc(doc(db, 'ventas', venta.id), updateData);
+      invalidarResumen(venta.timestamp);
       alert("Venta actualizada con éxito.");
       onClose();
     } catch (err) {

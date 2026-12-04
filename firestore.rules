@@ -110,6 +110,21 @@ service cloud.firestore {
       allow read, update, delete: if esAdmin();
     }
 
+    // Resúmenes diarios de ventas para Métricas: los arma Admin. Cualquier caja puede borrar
+    // uno (pasa cuando se elimina un abono de un día ya resumido, para que se recalcule).
+    match /resumenesDiarios/{fecha} {
+      allow read, create, update: if esAdmin();
+      allow delete: if esPersonal();
+    }
+
+    // Compras: proveedores y pedidos, solo Admin.
+    match /proveedores/{id} {
+      allow read, write: if esAdmin();
+    }
+    match /pedidos/{id} {
+      allow read, write: if esAdmin();
+    }
+
     // Cualquier otra colección: nadie.
     match /{documento=**} {
       allow read, write: if false;
