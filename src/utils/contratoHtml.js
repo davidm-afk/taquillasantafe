@@ -157,8 +157,13 @@ export const htmlContrato = (d, logo) => {
     return parrafo(b);
   }).join('\n');
 
+  // El título es el nombre que propone el navegador al "Guardar como PDF" (sin caracteres que
+  // Windows no acepta en un nombre de archivo).
+  const cliente = String(d.consumidor || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const titulo = `CONTRATO DE PRESTACIÓN DE SERVICIOS DE EVENTOS SOCIALES${cliente ? ` (${cliente})` : ''}`;
+
   return `<!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Contrato ${e(d.numero)} ${e(d.consumidor)}</title>
+<html lang="es"><head><meta charset="utf-8"><title>${e(titulo)}</title>
 <style>
   @page {
     size: letter;
