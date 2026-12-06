@@ -27,3 +27,6 @@ dist-ssr
 
 # Respaldos de Firestore (contienen datos personales de clientes)
 respaldos
+
+# Llaves de cuenta de servicio de Firebase (control total del proyecto)
+claves-firebase/

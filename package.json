@@ -14,7 +14,8 @@
     "congelar-precios": "node scripts/congelar-precios-eventos.mjs",
     "actualizar-waivers": "node scripts/actualizar-waivers.mjs",
     "crear-usuarios": "node scripts/crear-usuarios.mjs",
-    "guias-pdf": "node scripts/guias-a-pdf.mjs"
+    "guias-pdf": "node scripts/guias-a-pdf.mjs",
+    "restablecer-contrasenas": "node scripts/restablecer-contrasenas.mjs"
   },
   "dependencies": {
     "firebase": "^12.13.0",
@@ -34,6 +35,7 @@
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "firebase-admin": "^14.5.1",
     "globals": "^17.6.0",
     "vite": "^8.0.12"
   }

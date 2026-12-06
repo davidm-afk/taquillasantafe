@@ -30,6 +30,7 @@ npm run respaldo                       # respalda producción a /respaldos (solo
 npm run copiar-a-pruebas               # copia el último respaldo a pruebas (anonimiza clientes)
 npm run congelar-precios               # revisa qué eventos no tienen precio congelado (no escribe)
 npm run crear-usuarios                 # crea las cuentas de los 5 usuarios en una base nueva
+npm run restablecer-contrasenas        # contraseñas nuevas si nadie recuerda la de Admin (necesita la llave)
 npm run actualizar-waivers             # pone al día responsivas viejas (búsqueda, firma aparte)
 npm run guias-pdf                      # vuelve a generar los PDF de docs/guias (necesita Chrome)
 ```
