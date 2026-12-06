@@ -104,6 +104,7 @@ export const datosContrato = (ev, desglose, abonado, numero) => {
     precioPorPersona,
     personasAnexo: saltadores,
     otros,
+    otrosDetalle: [...new Set((ev.extras || []).map(x => String(x.concepto || '').trim()).filter(Boolean))].join(', '),
     subtotal,
     iva: Math.round((total - subtotal) * 100) / 100,
     total,
