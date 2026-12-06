@@ -6,6 +6,7 @@ import OrdenarPaquetesModal from '../components/OrdenarPaquetesModal';
 import { INSUMOS, recetaDeProducto } from '../data/insumos';
 import { duracionDe, calcetasDe } from '../data/entradas';
 import { combinarPrecios, staffVendedores } from './eventos/calculos';
+import { avisar, confirmar } from '../utils/avisos';
 
 const AREAS = ['Taquilla', 'Cafeteria', 'Eventos', 'Configuracion'];
 const ETIQUETA_AREA = { Taquilla: 'Taquilla', Cafeteria: 'Cafetería', Eventos: 'Eventos', Configuracion: '⚙️ Configuración' };
@@ -56,7 +57,7 @@ const ProductoModal = ({ area, onClose, productoEdit = null, onSave }) => {
   const cambiarReceta = (i, campo, valor) => setReceta(prev => prev.map((r, j) => (j === i ? { ...r, [campo]: valor } : r)));
 
   const handleSave = async () => {
-    if (!nombre.trim()) { alert('El nombre es obligatorio.'); return; }
+    if (!nombre.trim()) { avisar('El nombre es obligatorio.'); return; }
     const datos = {
       area, nombre: nombre.trim(), precio: parseFloat(precio) || 0,
       categoria, emoji, subtitle, precioAbierto,
@@ -286,7 +287,7 @@ const ConfiguracionPanel = () => {
   const agregarVendedor = () => {
     const n = nuevoVendedor.trim();
     if (!n) return;
-    if (vendedores.some(v => v.toLowerCase() === n.toLowerCase())) { alert(`"${n}" ya está en la lista.`); return; }
+    if (vendedores.some(v => v.toLowerCase() === n.toLowerCase())) { avisar(`"${n}" ya está en la lista.`); return; }
     setVendedores(prev => [...prev, n]);
     setNuevoVendedor('');
   };
@@ -378,7 +379,7 @@ const AdminInventario = () => {
       p.area === data.area && p.id !== editando?.id && normalizar(p.nombre) === normalizar(data.nombre)
     );
     if (repetido) {
-      alert(`Ya existe un artículo llamado "${repetido.nombre}" en ${data.area}${repetido.activo === false ? ' (está oculto: puedes volver a activarlo)' : ''}. Usa otro nombre o edita el existente.`);
+      avisar(`Ya existe un artículo llamado "${repetido.nombre}" en ${data.area}${repetido.activo === false ? ' (está oculto: puedes volver a activarlo)' : ''}. Usa otro nombre o edita el existente.`);
       return false;
     }
     if (editando) {
@@ -390,7 +391,7 @@ const AdminInventario = () => {
   };
 
   const handleDelete = async (id, nombre) => {
-    if (window.confirm(`¿Eliminar "${nombre}" permanentemente?`)) {
+    if (await confirmar(`¿Eliminar "${nombre}" permanentemente?`)) {
       await eliminarProducto(id);
     }
   };

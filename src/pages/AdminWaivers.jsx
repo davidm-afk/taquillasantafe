@@ -3,10 +3,14 @@
 // En verde: quien cumple años en el mes actual.
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, query, where, updateDoc, arrayUnion } from 'firebase/firestore';
+import { llenarPlantilla, diaYMes, VARIABLES } from '../data/plantillas';
+import { usePlantillas, guardarPlantilla } from '../utils/plantillas';
+import { telefonoWhatsApp } from '../data/compras';
 import { ArrowLeft, Download } from 'lucide-react';
 import { db } from '../config/firebase';
 import { diaLocal, cumpleEnMes, edadDesdeISO, fechaCorta, normalizarTexto } from '../data/waiver';
+import { avisar } from '../utils/avisos';
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -53,6 +57,8 @@ const FirmaModal = ({ waiver, onClose }) => {
 
 const csv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
+const ahoraMs = () => Date.now();
+
 const AdminWaivers = () => {
   const navigate = useNavigate();
   const hoy = diaLocal();
@@ -65,6 +71,26 @@ const AdminWaivers = () => {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [verFirma, setVerFirma] = useState(null);
+  // Cumpleañeros: WhatsApp al adulto con la plantilla compartida y marca de "contactado".
+  const plantillas = usePlantillas();
+  const [anio] = useState(() => new Date().getFullYear());
+  const [sinContactar, setSinContactar] = useState(false);
+  const [borradorCumple, setBorradorCumple] = useState(null);
+  const contacto = (w, m) => (w.cumpleContactos || []).find(c => c.nombre === m.nombreCompleto && c.anio === anio);
+  const escribirCumple = async (w, m) => {
+    const tel = telefonoWhatsApp(w.adulto?.celular);
+    if (!tel) { avisar('Este registro no tiene celular.'); return; }
+    const texto = llenarPlantilla(plantillas.cumpleanos, {
+      adulto: w.adulto?.nombre || w.adulto?.nombreCompleto || '',
+      nino: m.nombre || m.nombreCompleto,
+      dia: diaYMes(m.nacimiento),
+      edad: String((edadDesdeISO(m.nacimiento) ?? 0) + 1),
+    });
+    window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank');
+    try {
+      await updateDoc(doc(db, 'waivers', w.id), { cumpleContactos: arrayUnion({ nombre: m.nombreCompleto, anio, fecha: ahoraMs() }) });
+    } catch (err) { console.error('No se pudo marcar como contactado:', err); }
+  };
 
   useEffect(() => {
     const q = soloCumple
@@ -83,11 +109,14 @@ const AdminWaivers = () => {
 
   const visibles = useMemo(() => {
     const t = normalizarTexto(filtro);
-    if (!t) return waivers;
-    return waivers.filter(w => normalizarTexto([
+    const base = soloCumple && sinContactar
+      ? waivers.filter(w => (w.menores || []).some(m => cumpleEnMes(m.nacimiento, mesActual) && !(w.cumpleContactos || []).some(c => c.nombre === m.nombreCompleto && c.anio === anio)))
+      : waivers;
+    if (!t) return base;
+    return base.filter(w => normalizarTexto([
       w.adulto?.nombreCompleto, w.adulto?.correo, w.adulto?.celular, ...(w.menores || []).map(m => m.nombreCompleto),
     ].join(' ')).includes(t));
-  }, [waivers, filtro]);
+  }, [waivers, filtro, soloCumple, sinContactar, mesActual, anio]);
 
   const totalMenores = visibles.reduce((s, w) => s + (w.menores?.length || 0), 0);
   const cumpleaneros = visibles.reduce((s, w) => s
@@ -142,6 +171,15 @@ const AdminWaivers = () => {
           style={{ padding: '10px 14px', fontWeight: 'bold', ...(soloCumple ? { ...VERDE, boxShadow: 'var(--shadow-inset)' } : {}) }}>
           🎂 Cumpleaños de {MESES[mesActual - 1]} {soloCumple ? '✓' : ''}
         </button>
+        {soloCumple && (
+          <>
+            <button type="button" className="neu-button" onClick={() => setSinContactar(v => !v)}
+              style={{ padding: '10px 14px', fontWeight: sinContactar ? 'bold' : 'normal', color: sinContactar ? 'var(--accent-blue)' : undefined }}>
+              {sinContactar ? '✓ ' : ''}Sin contactar
+            </button>
+            <button type="button" className="neu-button" onClick={() => setBorradorCumple(borradorCumple === null ? plantillas.cumpleanos : null)} style={{ padding: '10px 14px' }}>✏️ Mensaje</button>
+          </>
+        )}
         <label style={{ fontSize: '0.8rem', fontWeight: 'bold', flex: 1, minWidth: 220 }}>
           Buscar en la tabla
           <input className="neu-input" value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Nombre, correo o teléfono" style={{ display: 'block', marginTop: 4, width: '100%' }} />
@@ -152,6 +190,17 @@ const AdminWaivers = () => {
           <strong style={{ color: '#006100' }}>{cumpleaneros}</strong> cumpleañeros
         </div>
       </div>
+
+      {borradorCumple !== null && (
+        <div className="neu-box" style={{ padding: 14, marginBottom: 16 }}>
+          <textarea className="neu-input" value={borradorCumple} onChange={(e) => setBorradorCumple(e.target.value)} rows={6} style={{ width: '100%' }} />
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '4px 0 8px 0' }}>Se reemplazan: {VARIABLES.cumpleanos.join(' ')} ({'{edad}'} = los años que va a cumplir).</div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="neu-button" onClick={async () => { try { await guardarPlantilla('cumpleanos', borradorCumple); setBorradorCumple(null); } catch (err) { console.error(err); avisar('No se pudo guardar el mensaje.'); } }} style={{ padding: '6px 12px', color: 'var(--accent-blue)', fontWeight: 'bold' }}>Guardar mensaje</button>
+            <button type="button" className="neu-button" onClick={() => setBorradorCumple(null)} style={{ padding: '6px 12px' }}>Cancelar</button>
+          </div>
+        </div>
+      )}
 
       {error && <p style={{ color: 'var(--accent-danger)' }}>{error}</p>}
 
@@ -202,7 +251,18 @@ const AdminWaivers = () => {
                         <td rowSpan={span} style={{ ...td, whiteSpace: 'nowrap' }}>{fechaHora(w.timestamp)}</td>
                       </>
                     )}
-                    <td style={{ ...td, ...(menorCumple ? VERDE : {}), textTransform: 'uppercase' }}>{m?.nombreCompleto || ''}</td>
+                    <td style={{ ...td, ...(menorCumple ? VERDE : {}), textTransform: 'uppercase' }}>
+                      {m?.nombreCompleto || ''}
+                      {soloCumple && menorCumple && (
+                        <div style={{ textTransform: 'none', marginTop: 4 }}>
+                          <button type="button" onClick={() => escribirCumple(w, m)} title="Abrir WhatsApp con el adulto responsable"
+                            style={{ border: '1px solid #1f8a4c', background: '#fff', color: '#1f8a4c', borderRadius: 6, padding: '2px 8px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600 }}>
+                            💬 WhatsApp
+                          </button>
+                          {contacto(w, m) && <span style={{ fontSize: '0.72rem', color: '#555', marginLeft: 6 }}>Contactado el {new Date(contacto(w, m).fecha).toLocaleDateString('es-MX')}</span>}
+                        </div>
+                      )}
+                    </td>
                     <td style={{ ...td, ...(menorCumple ? VERDE : {}) }}>{m ? fechaCorta(m.nacimiento) : ''}</td>
                     <td style={td}>{m ? edadDesdeISO(m.nacimiento) : ''}</td>
                     {i === 0 && (

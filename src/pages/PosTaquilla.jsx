@@ -12,7 +12,9 @@ import { useCart } from '../context/CartContext';
 import ColaWaivers from '../components/ColaWaivers';
 import BuscarClienteModal from '../components/BuscarClienteModal';
 import PaseAnualModal from '../components/PaseAnualModal';
+import { AforoPildora } from '../components/IndicadorAforo';
 import { useWaiversPendientes } from '../components/useWaiversPendientes';
+import { avisar, pedir } from '../utils/avisos';
 
 const PosTaquilla = () => {
   const [showPayment, setShowPayment] = React.useState(false);
@@ -72,13 +74,13 @@ const PosTaquilla = () => {
   const adicionales = getActivos('Taquilla').filter(p => p.categoria === 'Adicionales');
   const allTaquillaProducts = [...entradas, ...adicionales];
 
-  const handleSelectProduct = (product) => {
+  const handleSelectProduct = async (product) => {
     if (product.precioAbierto) {
-      const inputVal = window.prompt(`Ingrese el precio para ${product.nombre}:`, "");
+      const inputVal = await pedir({ titulo: `Precio de ${product.nombre}`, tipo: 'numero', minimo: 0, placeholder: '0.00', errorNumero: 'Escribe un precio válido.' });
       if (inputVal === null) return; // Cancelado
       const price = parseFloat(inputVal);
       if (isNaN(price) || price < 0) {
-        alert("Por favor ingrese un precio válido.");
+        avisar("Por favor ingrese un precio válido.");
         return;
       }
       addItem({ ...product, precio: price });
@@ -104,12 +106,12 @@ const PosTaquilla = () => {
   const handleCustomAdd = (e) => {
     e.preventDefault();
     if (!customName.trim()) {
-      alert("Por favor ingrese el nombre del producto.");
+      avisar("Por favor ingrese el nombre del producto.");
       return;
     }
     const price = parseFloat(customPrice);
     if (isNaN(price) || price < 0) {
-      alert("Por favor ingrese un precio válido.");
+      avisar("Por favor ingrese un precio válido.");
       return;
     }
     const socksQty = parseInt(customSocks) || 0;
@@ -126,7 +128,7 @@ const PosTaquilla = () => {
     setCustomPrice('');
     setCustomType('entrada');
     setCustomSocks('0');
-    alert(`"${customName.trim()}" agregado al carrito.`);
+    avisar(`"${customName.trim()}" agregado al carrito.`);
   };
 
   return (
@@ -146,7 +148,8 @@ const PosTaquilla = () => {
             />
           </div>
           
-          <div style={{ display: 'flex', gap: '15px' }}>
+          <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
+            <AforoPildora />
             <button
               type="button"
               className="neu-button"

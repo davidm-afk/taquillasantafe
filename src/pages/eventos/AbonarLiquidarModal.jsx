@@ -9,6 +9,8 @@ import {
   calcularTotalVenta
 } from './calculos';
 import { useCatalogoEventos } from './useCatalogoEventos';
+import { tipoDeCobro } from '../../data/cobrosEventos';
+import { avisar, confirmar } from '../../utils/avisos';
 
 // Componente Modal de Gestión de Anticipos (Abonar/Liquidar)
 const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
@@ -280,6 +282,9 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
         <div class="meta-row">
           <span>Cajero: <strong>${escaparHtml((user?.nombre || 'Administración').toUpperCase())}</strong></span>
         </div>
+        <div class="meta-row">
+          <span>Vendedor: <strong>${escaparHtml((reservacion.vendedor && reservacion.vendedor !== 'Sin definir' ? reservacion.vendedor : 'Sin asignar').toUpperCase())}</strong></span>
+        </div>
       </div>
     `;
   };
@@ -550,27 +555,27 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
   const registrarAbono = async (e) => {
     e.preventDefault();
     if (!fechaAbono.trim()) {
-      alert("Por favor ingresa la fecha del pago.");
+      avisar("Por favor ingresa la fecha del pago.");
       return;
     }
     const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
     if (!dateRegex.test(fechaAbono.trim())) {
-      alert("La fecha del abono debe estar en formato DD/MM/YYYY.");
+      avisar("La fecha del abono debe estar en formato DD/MM/YYYY.");
       return;
     }
     const monto = parseFloat(montoAbono);
     if (isNaN(monto) || monto <= 0) {
-      alert("Por favor ingresa un monto válido mayor a $0.00.");
+      avisar("Por favor ingresa un monto válido mayor a $0.00.");
       return;
     }
     if (totalEvento > 0 && monto > saldoRestante) {
-      alert(`El monto ingresado ($${monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) supera al saldo restante del evento ($${saldoRestante.toLocaleString('es-MX', { minimumFractionDigits: 2 })}).`);
+      avisar(`El monto ingresado ($${monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) supera al saldo restante del evento ($${saldoRestante.toLocaleString('es-MX', { minimumFractionDigits: 2 })}).`);
       return;
     }
     // Validar la tarjeta ANTES de marcar "Guardando...": antes se validaba después y el
     // botón se quedaba bloqueado en "Guardando..." hasta cerrar el modal.
     if (metodoPago === 'Tarjeta' && !tipoTarjeta) {
-      alert("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
+      avisar("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
       return;
     }
     if (submitting) return;
@@ -591,18 +596,21 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
       monto
     };
 
-    // Crear timestamp a partir de la fecha introducida (12:00 PM para evitar problemas de zona horaria)
-    const [dd, mm, yyyy] = fechaAbono.trim().split('/');
-    const abonoDateObj = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(dd), 12, 0, 0);
-    const abonoIsoString = abonoDateObj.toISOString();
-    const abonoTimestamp = abonoDateObj.getTime();
+    // El cobro queda con la fecha y hora REALES en que se registra (entra a lo cobrado de hoy y a la
+    // hora correcta en Métricas). La fecha escrita se guarda aparte como fecha del pago (recibo).
+    const ahora = new Date();
+    const abonoIsoString = ahora.toISOString();
+    const abonoTimestamp = ahora.getTime();
+    const tipo = tipoDeCobro({ pagadoAntes: totalAbonado, numPagosAntes: abonos.length, monto, totalEvento });
 
     try {
       // Abono y venta se guardan juntos (si algo falla no queda ninguno de los dos).
       const abonoGuardado = await registrarAbonoConVenta({
         reservacion,
         abono: nuevoAbono,
+        tipo,
         venta: {
+          fechaPago: fechaAbono.trim(),
           area: 'Eventos',
           cajero: user?.nombre || 'Admin',
           cajeroUid: user?.uid || null,
@@ -624,10 +632,10 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
       setAbonos(prev => (prev.some(x => x.folio === abonoGuardado.folio) ? prev : [...prev, abonoGuardado]));
       setMontoAbono('');
       setTipoTarjeta('');
-      alert(`¡Anticipo registrado correctamente!\nFolio: ${abonoGuardado.folio}`);
+      avisar(`¡${tipo} registrado correctamente!\nFolio: ${abonoGuardado.folio}`);
     } catch (err) {
       console.error("Error al registrar abono:", err);
-      alert("Error al conectar con la base de datos.");
+      avisar("Error al conectar con la base de datos.");
     } finally {
       setSubmitting(false);
     }
@@ -637,16 +645,16 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
     const abono = abonos[idx];
     if (!abono) return;
     const monto = (parseFloat(abono.monto) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 });
-    if (!window.confirm(`¿Eliminar el abono ${folio} por $${monto}?\n\nTambién se quitará del corte de caja.`)) return;
+    if (!await confirmar(`¿Eliminar el abono ${folio} por $${monto}?\n\nTambién se quitará de lo cobrado del día.`)) return;
     try {
       const ventasBorradas = await eliminarAbonoYVenta({ reservacionId: reservacion.id, abono });
       setAbonos(prev => prev.filter(x => x.folio !== abono.folio));
-      alert(ventasBorradas > 0
+      avisar(ventasBorradas > 0
         ? "Abono eliminado, también del corte de caja."
         : "Abono eliminado. No se encontró su venta en el corte (abono antiguo): revísalo en Admin.");
     } catch (err) {
       console.error("Error al eliminar abono:", err);
-      alert("Hubo un error al eliminar el abono. No se borró nada.");
+      avisar("Hubo un error al eliminar el abono. No se borró nada.");
     }
   };
 

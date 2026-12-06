@@ -10,6 +10,7 @@ import { estaEnLinea } from '../utils/conexion';
 import { nombresInsumos, filaInicial, calcularFinal, insumosDeVenta } from '../data/insumos';
 import { useProductos } from '../context/ProductosContext';
 import { esEntrada, calcetasDe, horaSalidaSugerida, timestampDeHora, horaParaTicket } from '../data/entradas';
+import { avisar } from '../utils/avisos';
 
 // Helper function to update daily inventory for beverage sales
 const updateInventoryForSales = async (cartItems, catalogoCafeteria = []) => {
@@ -121,15 +122,15 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
     if (isProcessing.current) return;
 
     if (metodo === 'Efectivo' && numRecibido <= 0) {
-      alert("Por favor, ingresa un monto recibido en efectivo válido.");
+      avisar("Por favor, ingresa un monto recibido en efectivo válido.");
       return;
     }
     if (!['Efectivo','Tarjeta','Transferencia'].includes(metodo)) {
-      alert("Selecciona un método de pago.");
+      avisar("Selecciona un método de pago.");
       return;
     }
     if ((metodo === 'Tarjeta' || isMixto) && !tipoTarjeta) {
-      alert("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
+      avisar("Por favor selecciona el tipo de tarjeta (AMEX, VISA o MASTERCARD).");
       return;
     }
     if (hayEntradas && horaSalida && exitTimestamp !== null && exitTimestamp < ahoraMs() - 60 * 1000) {
@@ -237,7 +238,7 @@ const PaymentModal = ({ area, onClose, cliente: clienteInicial = null, sinClient
         onClose();
       }, 2000);
     } catch (error) {
-      alert("Error de conexión al guardar la venta.");
+      avisar("Error de conexión al guardar la venta.");
       setLoading(false);
       isProcessing.current = false;
     }

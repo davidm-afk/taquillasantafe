@@ -8,21 +8,25 @@ import {
 import { db } from '../config/firebase';
 import { guardarVentaConFolio } from './ventas';
 import { invalidarResumen } from './metricas';
+import { descripcionCobro } from '../data/cobrosEventos';
 
 const descripcionLegacy = (folio) => `Anticipo/Abono - Folio ${folio}`;
 
 // Guarda el abono en la reservación y su venta en una sola transacción. El folio del abono es el
 // folio consecutivo de su venta (E-000123). Devuelve el abono guardado.
-export const registrarAbonoConVenta = async ({ reservacion, abono, venta }) => {
+export const registrarAbonoConVenta = async ({ reservacion, abono, venta, tipo = 'Abono' }) => {
   let abonoGuardado = null;
   await guardarVentaConFolio('Eventos', (folio) => ({
     ...venta,
-    productos: `${descripcionLegacy(folio)} - ${reservacion.cliente || 'Sin nombre'}`,
+    // "Anticipo · Laura Méndez · Evento 12/12/26" (ya no lleva el folio; el folio va en abonoFolio).
+    productos: descripcionCobro(tipo, reservacion.cliente, reservacion.fecha),
+    tipoCobro: tipo,
+    evento: { cliente: reservacion.cliente || '', fecha: reservacion.fecha || '', vendedor: reservacion.vendedor || '' },
     reservacionId: reservacion.id,
     abonoFolio: folio,
     cliente: reservacion.cliente || '',
   }), (tx, ventaRef, folio) => {
-    abonoGuardado = { ...abono, folio, ventaId: ventaRef.id };
+    abonoGuardado = { ...abono, folio, ventaId: ventaRef.id, tipo };
     // arrayUnion agrega sin reescribir la lista: no se pierden abonos de otra caja.
     tx.update(doc(db, 'reservaciones', reservacion.id), { abonos: arrayUnion(abonoGuardado) });
   });
@@ -57,6 +61,27 @@ export const folioDeVenta = (venta) => {
   if (venta.abonoFolio) return venta.abonoFolio;
   const m = /^Anticipo\/Abono - Folio (\S+)/.exec(venta.productos || '');
   return m ? m[1] : null;
+};
+
+// Los folios viejos traen la fecha del evento: "01122026-20122026-720" → evento 2026-12-20.
+export const fechaEventoDeFolio = (folio) => {
+  const m = /^\d{8}-(\d{2})(\d{2})(\d{4})-/.exec(folio || '');
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+};
+
+// Datos de la reservación de un cobro de Eventos (para mostrar tipo, cliente y fecha del evento).
+// Ventas viejas sin reservacionId: se busca solo entre las reservaciones de la fecha del folio.
+export const reservacionDeVenta = async (venta) => {
+  if (venta.reservacionId) {
+    const snap = await getDoc(doc(db, 'reservaciones', venta.reservacionId));
+    return snap.exists() ? snap.data() : null;
+  }
+  const folio = folioDeVenta(venta);
+  const fecha = fechaEventoDeFolio(folio);
+  if (!fecha) return null;
+  const snap = await getDocs(query(collection(db, 'reservaciones'), where('fecha', '==', fecha)));
+  const r = snap.docs.find(d => (d.data().abonos || []).some(a => a.folio === folio));
+  return r ? r.data() : null;
 };
 
 // Busca la reservación y el abono que corresponden a una venta de abono.

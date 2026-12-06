@@ -16,12 +16,36 @@ export const duracionDe = (item) => parseInt(item.duration ?? entradaFija(item)?
 
 const dosDigitos = (n) => String(n).padStart(2, '0');
 
-// Hora de salida sugerida ('HH:MM', 24 h) = ahora + la mayor duración de las entradas del
-// carrito. '' si ninguna entrada tiene límite de tiempo (SKY PASS, APOYO...).
+// El parque cierra a las 9:00 p.m. (SKY PASS y demás entradas sin límite salen a esa hora).
+export const HORA_CIERRE = 21;
+
+// APOYO (papá que entra a acompañar) y NO SALTADOR (papá que solo se queda en el parque) no
+// tienen tiempo propio: salen a la misma hora que la entrada de su hijo en la misma venta.
+export const esAcompanante = (item) => /\bapoyo\b|no\s*saltador/i.test(item?.originalName || item?.nombre || '');
+
+export const cierreDelDia = (ahora = Date.now()) => {
+  const d = new Date(ahora);
+  d.setHours(HORA_CIERRE, 0, 0, 0);
+  return d.getTime();
+};
+
+// Hora de salida sugerida ('HH:MM', 24 h):
+// - entradas con tiempo (MEDIUM, STANDARD...): ahora + la mayor duración, sin pasar del cierre;
+// - entradas sin límite (SKY PASS, DAY PASS...): la hora de cierre;
+// - venta solo de APOYO / NO SALTADOR: la hora de cierre.
+// '' si no hay entradas o si ya pasó la hora de cierre y no hay tiempo que sumar.
 export const horaSalidaSugerida = (carrito = [], ahora = Date.now()) => {
-  const minutos = carrito.filter(esEntrada).reduce((max, item) => Math.max(max, duracionDe(item)), 0);
-  if (minutos <= 0) return '';
-  const d = new Date(ahora + minutos * 60 * 1000);
+  const entradas = carrito.filter(esEntrada);
+  if (!entradas.length) return '';
+  const propias = entradas.filter(i => !esAcompanante(i));
+  const minutos = propias.reduce((max, item) => Math.max(max, duracionDe(item)), 0);
+  const sinLimite = propias.some(i => duracionDe(i) <= 0) || propias.length === 0;
+  const cierre = cierreDelDia(ahora);
+  let salida;
+  if (sinLimite && cierre > ahora) salida = cierre;
+  else if (minutos > 0) salida = cierre > ahora ? Math.min(ahora + minutos * 60000, cierre) : ahora + minutos * 60000;
+  else return '';
+  const d = new Date(salida);
   return `${dosDigitos(d.getHours())}:${dosDigitos(d.getMinutes())}`;
 };
 

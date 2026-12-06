@@ -1,6 +1,6 @@
 # Guía del Administrador · SkyZone POS Santa Fe
 
-Cómo funciona el sistema completo y qué hace el usuario **Admin**: revisar ventas, cerrar cajas, administrar productos y precios, consultar las responsivas (waivers) y cambiar contraseñas.
+Cómo funciona el sistema completo y qué hace el usuario **Admin**: revisar ventas y el aforo, administrar productos y precios, consultar las responsivas (waivers) y cambiar contraseñas.
 
 > Las capturas son de la versión de pruebas, con datos de ejemplo. En el sistema real verás tus propios datos.
 
@@ -16,7 +16,7 @@ El punto de venta tiene **cinco usuarios**, uno por área. Cada caja entra con e
 | **Cafetería** | Vender alimentos y bebidas; cuentas abiertas por mesa | Cafetería |
 | **Eventos** | Reservaciones de fiestas, abonos y cobranza | Eventos & Fiestas |
 | **Waiver** | Kiosco táctil donde el cliente se registra y firma la responsiva | Registro y responsiva |
-| **Admin** | Todo lo anterior se revisa aquí: ventas, cierres, productos, waivers y contraseñas | Resumen de ventas |
+| **Admin** | Todo lo anterior se revisa aquí: ventas, productos, waivers y contraseñas | Resumen de ventas |
 
 Cómo se conecta todo:
 
@@ -24,7 +24,7 @@ Cómo se conecta todo:
 2. Aparece en la columna **Clientes registrados** de Taquilla. Taquilla le cobra y el ticket sale a su nombre, con la **hora de salida** en grande.
 3. Cada venta (Taquilla, Cafetería y abonos de Eventos) recibe un **folio consecutivo**: `T-000123`, `C-000045`, `E-000012`.
 4. Las ventas de Cafetería **descuentan inventario** solas, según la receta de cada producto.
-5. Admin ve todo en tiempo real y, al final del día, **cierra cada caja**.
+5. Admin ve todo en tiempo real: lo cobrado por caja y la **tabla de ventas por concepto** de cada día. Ya no hay que cerrar las cajas.
 
 **Versión:** abajo a la izquierda de cada caja aparece la versión del sistema (por ejemplo `v1.3.0`). Después de una actualización, todas las cajas deben mostrar la misma; si alguna no, recárgala con **Ctrl + F5**.
 
@@ -57,9 +57,17 @@ Arriba están los botones de las otras secciones de Admin:
 - **🎫 Pases anuales:** pases registrados y sus visitas (sección 10).
 - **🔑 Contraseñas:** contraseñas de cada usuario (sección 11).
 
+### Aforo en este momento
+
+Cuántas personas hay dentro del parque, de un máximo de **250**: saltadores, no saltadores (**NO SALTADOR** y **APOYO**) y personas de las **fiestas en curso**. También dice cuántos salen en los próximos 30 minutos.
+
+- **Verde:** normal. **Amarillo:** 90 % o más (225 personas). **Rojo:** lleno.
+- Es solo un aviso de colores: **nunca impide vender**.
+- Taquilla ve el mismo número en el botón **👥 Aforo**.
+
 ### Cajas del día
 
-Cada área tiene su tarjeta (**Caja Taquilla**, **Caja Cafetería**, **Caja Eventos**) con lo cobrado hoy por forma de pago: efectivo, AMEX, VISA, MASTERCARD, transferencia y link de pago/CLIP. El letrero dice si la caja está **Abierta** o **Cerrada**.
+Cada área tiene su tarjeta (**Caja Taquilla**, **Caja Cafetería**, **Caja Eventos**) con lo cobrado ese día por forma de pago: efectivo, AMEX, VISA, MASTERCARD, transferencia y link de pago/CLIP.
 
 ### Ganancias globales del día
 
@@ -71,13 +79,16 @@ Debajo eliges la **fecha** y el **área** que quieres revisar. Se muestran:
 
 - **Taquilla:** entradas vendidas, adicionales, calcetas por talla e **Invitados activos** (quién sigue dentro del parque y a qué hora sale).
 - **Cafetería:** artículos vendidos.
-- **Registro de ventas del día:** cada venta con su folio, cajero, detalle, forma de pago y total.
+- **Ventas por concepto** (Taquilla y Cafetería): ver la sección 4.
+- **Registro de ventas del día:** cada venta con su folio, cajero, detalle completo (todo lo que se vendió, por ejemplo `2x MEDIUM · 1x Locker`), forma de pago y total.
+- En **Eventos**, el detalle dice qué fue el cobro, de quién y para qué fiesta: `Anticipo · Laura Méndez · Evento 12/12/26`.
 
 ![Registro de ventas](img/admin-ventas.png)
 
 ### Editar o borrar una venta
 
-- **✏️ Editar** corrige el cajero, el detalle, el total, la forma de pago (efectivo, tarjeta con su marca o pago mixto) y la hora de salida.
+- **✏️ Editar** (Taquilla y Cafetería) muestra la venta **por renglones**: concepto, cantidad y precio. El total se calcula solo. Para un descuento agrega un renglón con precio negativo. También se corrige el cajero, la forma de pago (efectivo, tarjeta con su marca o pago mixto) y la hora de salida.
+- En pago **mixto** escribes el efectivo y la tarjeta se calcula sola (total − efectivo).
 - **🗑️ Borrar** elimina la venta. Si era un abono de Eventos, también se quita de la reservación.
 
 ![Editar una venta](img/admin-editar-venta.png)
@@ -86,17 +97,23 @@ Debajo eliges la **fecha** y el **área** que quieres revisar. Se muestran:
 
 ---
 
-## 4. Cerrar una caja
+## 4. Ventas por concepto
 
-1. En la tarjeta de la caja presiona **Cerrar Caja**.
-2. Cuenta los billetes y monedas y escribe cuántos hay de cada uno. El sistema suma el **total contado**.
-3. Presiona **Siguiente**, revisa el resumen y confirma.
-4. Se descarga el **PDF del corte**: ventas por forma de pago, marcas de tarjeta, CLIP, conteo de billetes y monedas, y el folio de cada venta.
+En **Taquilla** y **Cafetería**, debajo de las cajas, la tabla **Ventas por concepto** junta lo vendido en el día:
 
-![Cierre de caja](img/admin-cerrar-caja.png)
+![Ventas por concepto](img/admin-conceptos.png)
 
-- Solo se puede cerrar con la **fecha de hoy** en el panel.
-- **Reabrir Caja** vuelve a abrirla (por ejemplo, si llegó un cliente tarde). El cierre anterior no se borra: queda en el historial y se puede cerrar de nuevo.
+| Columna | Qué es |
+|---|---|
+| **Concepto** | El producto o entrada. Se juntan aunque estén escritos distinto (`Locker` y `LOCKER` son uno). |
+| **Cantidad** | Piezas vendidas. |
+| **Precio individual** | Precio de una pieza. Queda vacío si se vendió a precios distintos (por ejemplo, un locker a $50 y otro a $80). |
+| **Total** | Lo cobrado por ese concepto. |
+| **Subtotal** e **IVA** | El total sin IVA (total ÷ 1.16) y el IVA (total − subtotal). |
+
+- **Descuentos y ajustes:** renglón con la diferencia de ventas cuyo total se cambió a mano. Gracias a él la tabla **siempre suma lo mismo que lo cobrado**; abajo aparece ✓ cuando cuadra.
+- Toca un concepto para ver **sus ventas** (folio, hora, cajero y total).
+- **Exportar a Excel** descarga la tabla.
 
 ---
 
@@ -141,7 +158,8 @@ El detalle para el personal está en la **Guía de cajeros**. Lo que Admin debe 
 - **Clientes registrados:** columna derecha con quienes firmaron la responsiva hoy y aún no pagan, en orden de llegada.
 - **🔍 Buscar cliente:** si el cliente ya vino otro día, se busca por nombre, apellidos, nombre de un niño o celular, y se le vende **sin que vuelva a firmar**. Cada venta cuenta como una visita.
 - Si no hay cliente elegido, el sistema pregunta y permite **Vender sin cliente registrado**.
-- **Hora de salida:** se sugiere según la duración de la entrada, el cajero la puede cambiar, y se imprime en grande en el ticket.
+- **Hora de salida:** se sugiere según la duración de la entrada, el cajero la puede cambiar, y se imprime en grande en el ticket. Nunca pasa de las **9:00 pm** (cierre). **SKY PASS** siempre sale a las 9:00 pm; **APOYO** y **NO SALTADOR** salen a la misma hora que el niño que acompañan.
+- **Producto con precio abierto** (Locker, Maquillaje): aparece una ventana para escribir el precio.
 
 ### Cafetería
 
@@ -151,8 +169,20 @@ El detalle para el personal está en la **Guía de cajeros**. Lo que Admin debe 
 ### Eventos
 
 - **Crear reservación** en pestañas: cliente, evento, comida, horas y extras.
-- **Abonar:** cada pago recibe folio `E-…` y entra al corte de la caja de Eventos.
+- **Abonar:** cada pago recibe folio `E-…`, se guarda con la **hora real** en que se registró y entra a lo cobrado de la caja de Eventos. El sistema le pone el tipo solo: **Anticipo** (el primer pago), **Abono** (los siguientes) o **Liquidado** (el pago que deja el saldo en $0, cualquier día).
+- El ticket del abono incluye el **vendedor** del evento.
 - **💬 Cobranza:** eventos con saldo y botón de **WhatsApp** con el recordatorio listo para enviar.
+- **📲 Recordatorios:** fiestas de mañana, hoy o pasado mañana. Por cada una: **WhatsApp** con el recordatorio y **📄 Enviar ficha PDF** con los datos de la reservación. Queda anotado cuándo se envió.
+- Los mensajes de Cobranza, Recordatorios y Cumpleaños se editan con **✏️ Editar mensaje** y se guardan para todas las cajas.
+- **📜 Contrato:** contrato PROFECO lleno con los datos de la reservación, listo para imprimir o guardar en PDF (ver abajo).
+
+### Contrato PROFECO
+
+- Cada reservación recibe un **número de contrato** (`C-0001`, `C-0002`…) la primera vez que se abre. Ese número no cambia.
+- Se llenan solos: cliente, fecha y horario del evento, personas (saltadores + adultos en la cláusula; solo saltadores en el anexo), paquete y precio por persona, anticipo (todo lo pagado hasta hoy), resta (saldo), menú contratado, bienes (uso de inmueble y pares de Skysocks) y servicio (**Fiesta infantil** o **Grupo de salto**).
+- Precios fijos del anexo: invitado extra **$380** (VIP y Platinum: su precio por persona) y hora adicional **$1,000**.
+- Quedan **en blanco** para llenarse a mano: datos de persona física o moral, nacionalidad, domicilio con C.P., casillas sí/no y firmas.
+- Si el navegador bloquea la ventana nueva, permite las ventanas emergentes para el sistema y vuelve a tocar **📜 Contrato**.
 
 ### Inventario
 
@@ -182,6 +212,11 @@ Es el **concentrado de responsivas** firmadas en el kiosco: una fila por menor, 
 ### Cumpleaños del mes
 
 **🎂 Cumpleaños de [mes]** muestra **todos** los registros (de cualquier fecha) que tienen a alguien que cumple años este mes. Sirve para ofrecer fiestas de cumpleaños.
+
+- Junto a cada niño que cumple años hay un botón de **WhatsApp** con un mensaje de felicitación e invitación listo para enviar.
+- Al enviarlo queda marcado como **Contactado** (con la fecha), para no escribirle dos veces.
+- El filtro **Sin contactar** deja solo a quienes falta escribirles.
+- **✏️ Mensaje** cambia el texto para todos.
 
 ![Cumpleaños del mes](img/admin-waiver-cumpleanos.png)
 
@@ -248,7 +283,7 @@ Da de alta a cada proveedor: nombre, contacto, celular (para WhatsApp), correo, 
 
 ## 10. Pases anuales
 
-Los pases se registran en Taquilla **la primera vez que el titular viene a saltar** (escaneando su QR, con su folio o capturando sus datos). Cada visita queda como venta de $0 con ticket y hora de salida, así que aparece en Invitados activos y en el registro de ventas sin cambiar el dinero del corte.
+Los pases se registran en Taquilla **la primera vez que el titular viene a saltar** (escaneando su QR, con su folio o capturando sus datos). Cada visita queda como venta de $0 con ticket y hora de salida, así que aparece en Invitados activos y en el registro de ventas sin cambiar el dinero cobrado.
 
 ![Pases anuales](img/admin-pases.png)
 

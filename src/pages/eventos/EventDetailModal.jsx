@@ -7,7 +7,7 @@ import {
 import { useCatalogoEventos } from './useCatalogoEventos';
 
 // Componente Interno para Detalle de Evento Ficha Técnica
-const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint }) => {
+const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint, onContrato }) => {
   const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const desglose = calcularDesglose(event, catalogoEventos, preciosEventos);
   const totalEvento = desglose.total;
@@ -174,7 +174,7 @@ const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint }) => {
         <div style={{ display: 'flex', gap: '15px' }}>
           <button
             type="button"
-            onClick={onEdit}
+            onClick={() => onEdit(event)}
             className="neu-button"
             style={{ flex: 1, padding: '12px', color: 'var(--accent-blue)', fontWeight: 'bold', fontSize: '0.9rem', cursor: 'pointer' }}
           >
@@ -182,7 +182,7 @@ const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint }) => {
           </button>
           <button
             type="button"
-            onClick={onAbonar}
+            onClick={() => onAbonar(event)}
             className="neu-button"
             style={{ flex: 1, padding: '12px', color: 'var(--accent-success)', fontWeight: 'bold', fontSize: '0.9rem', cursor: 'pointer' }}
           >
@@ -190,12 +190,22 @@ const EventDetailModal = ({ event, onClose, onEdit, onAbonar, onPrint }) => {
           </button>
           <button
             type="button"
-            onClick={onPrint}
+            onClick={() => onPrint(event)}
             className="neu-button"
             style={{ flex: 1, padding: '12px', color: 'var(--text-main)', fontWeight: 'bold', fontSize: '0.9rem', cursor: 'pointer' }}
           >
             📄 Generar PDF
           </button>
+          {onContrato && (
+            <button
+              type="button"
+              onClick={() => onContrato(event)}
+              className="neu-button"
+              style={{ flex: 1, padding: '12px', color: 'var(--accent-blue)', fontWeight: 'bold', fontSize: '0.9rem', cursor: 'pointer' }}
+            >
+              📜 Contrato
+            </button>
+          )}
         </div>
 
       </div>

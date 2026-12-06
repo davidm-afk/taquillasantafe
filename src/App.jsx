@@ -21,6 +21,7 @@ import AdminPases from './pages/AdminPases';
 import ThemeToggle from './components/ThemeToggle';
 import AmbienteBanner from './components/AmbienteBanner';
 import ConexionBanner from './components/ConexionBanner';
+import Avisos from './components/Avisos';
 import CuentasCompartidasProvider from './context/CuentasCompartidasProvider';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -65,6 +66,7 @@ const App = () => {
             <Router>
               <AmbienteBanner />
               <ConexionBanner />
+              <Avisos />
               <AppRoutes />
               <ThemeToggle />
             </Router>

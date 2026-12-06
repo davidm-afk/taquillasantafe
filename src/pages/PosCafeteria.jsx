@@ -12,6 +12,7 @@ import { useCart } from '../context/CartContext';
 import { db } from '../config/firebase';
 import { doc, onSnapshot, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { recetaDeProducto } from '../data/insumos';
+import { avisar, pedir } from '../utils/avisos';
 
 const BEBIDA_TO_INVENTARIO = {
   "Coca cola": "Coca Cola Original",
@@ -126,29 +127,29 @@ const PosCafeteria = () => {
   const comida = allCafeteriaProducts.filter(p => p.categoria === 'Comida');
   const combos = allCafeteriaProducts.filter(p => p.categoria === 'Combos');
 
-  const handleSelectProduct = (product) => {
+  const handleSelectProduct = async (product) => {
     if (product.nombre === "Combo Hamburguesa") {
       const bebidasFirestore = getActivos('Cafeteria').filter(p => p.categoria === 'Bebidas');
       const drinks = bebidasFirestore.filter(b => !b.nombre.includes("Garrafon") && !b.nombre.includes("hielo") && !b.nombre.includes("sabor"));
-      const drinkNames = drinks.map(d => d.nombre).join(", ");
-      const selectedDrink = window.prompt(`Seleccione la bebida para el combo:\n${drinkNames}`, "Coca cola");
+      // Se elige tocando la bebida (antes había que escribir el nombre exacto).
+      const selectedDrink = await pedir({ titulo: 'Bebida del combo', mensaje: 'Toca la bebida que eligió el cliente.', opciones: drinks.map(d => d.nombre) });
       if (selectedDrink === null) return; // Cancelado
       
       const foundDrink = drinks.find(d => d.nombre.toLowerCase() === selectedDrink.trim().toLowerCase());
       if (foundDrink) {
         addItem({ ...product, nombre: `${product.nombre} (${foundDrink.nombre})`, originalName: product.nombre, drinkOption: foundDrink.nombre });
       } else {
-        alert("Bebida no válida. Inténtelo de nuevo.");
+        avisar("Bebida no válida. Inténtelo de nuevo.");
       }
       return;
     }
 
     if (product.precioAbierto) {
-      const inputVal = window.prompt(`Ingrese el precio para ${product.nombre}:`, "");
+      const inputVal = await pedir({ titulo: `Precio de ${product.nombre}`, tipo: 'numero', minimo: 0, placeholder: '0.00', errorNumero: 'Escribe un precio válido.' });
       if (inputVal === null) return; // Cancelado
       const price = parseFloat(inputVal);
       if (isNaN(price) || price < 0) {
-        alert("Por favor ingrese un precio válido.");
+        avisar("Por favor ingrese un precio válido.");
         return;
       }
       addItem({ ...product, precio: price });
@@ -164,12 +165,12 @@ const PosCafeteria = () => {
   const handleCustomAdd = (e) => {
     e.preventDefault();
     if (!customName.trim()) {
-      alert("Por favor ingrese el nombre del producto.");
+      avisar("Por favor ingrese el nombre del producto.");
       return;
     }
     const price = parseFloat(customPrice);
     if (isNaN(price) || price < 0) {
-      alert("Por favor ingrese un precio válido.");
+      avisar("Por favor ingrese un precio válido.");
       return;
     }
 
@@ -181,7 +182,7 @@ const PosCafeteria = () => {
     // Reset fields
     setCustomName('');
     setCustomPrice('');
-    alert(`"${customName.trim()}" agregado al carrito por $${price}.`);
+    avisar(`"${customName.trim()}" agregado al carrito por $${price}.`);
   };
 
   return (

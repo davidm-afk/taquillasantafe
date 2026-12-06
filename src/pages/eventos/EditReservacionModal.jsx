@@ -13,6 +13,7 @@ import {
 } from './calculos';
 import { useCatalogoEventos } from './useCatalogoEventos';
 import { esperarEscritura } from '../../utils/conexion';
+import { avisar, confirmar } from '../../utils/avisos';
 
 // Componente Modal de Edición de Reservación
 const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestore, onClose }) => {
@@ -119,7 +120,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
   const handleGuardarPrecioManualModal = async () => {
     const val = parseFloat(tempPrecioBase);
     if (tempPrecioBase.trim() === '' || isNaN(val) || val < 0) {
-      alert("Por favor ingresa un precio manual válido mayor o igual a 0.");
+      avisar("Por favor ingresa un precio manual válido mayor o igual a 0.");
       return;
     }
     const nuevoPrecioStr = tempPrecioBase.trim();
@@ -162,7 +163,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
   const handleUpdate = async (e) => {
     e.preventDefault();
     if (!cliente.trim()) {
-      alert("El nombre del cliente no puede estar vacío.");
+      avisar("El nombre del cliente no puede estar vacío.");
       return;
     }
 
@@ -171,7 +172,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
       // Validación del Formato dd/mm/yyyy
       const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
       if (!dateRegex.test(fecha.trim())) {
-        alert("Por favor ingresa la fecha en formato DD/MM/YYYY (ejemplo: 30/05/2026).");
+        avisar("Por favor ingresa la fecha en formato DD/MM/YYYY (ejemplo: 30/05/2026).");
         return;
       }
       const parts = fecha.trim().split('/');
@@ -182,7 +183,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
     if (fechaDb && espacio && espacio !== 'Sin definir' && espacio !== 'Cafeteria') {
       const espacioOcupado = eventosReservados.some(ev => ev.id !== reservacion.id && ev.fecha === fechaDb && ev.espacio === espacio);
       if (espacioOcupado) {
-        alert(`⚠️ ADVERTENCIA: El espacio "${espacio}" ya se encuentra ocupado/reservado para el día ${fecha} por otro evento. Por favor selecciona otro espacio o cambia la fecha.`);
+        avisar(`⚠️ ADVERTENCIA: El espacio "${espacio}" ya se encuentra ocupado/reservado para el día ${fecha} por otro evento. Por favor selecciona otro espacio o cambia la fecha.`);
         return;
       }
     }
@@ -237,11 +238,11 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
       updateData.preciosCongelados = preciosParaGuardar(reservacionActualizada, reservacion, catalogoEventos, preciosEventos);
       updateData.costoTotal = calcularTotalVenta({ ...reservacionActualizada, preciosCongelados: updateData.preciosCongelados }, catalogoEventos, preciosEventos);
       await esperarEscritura(updateDoc(doc(db, 'reservaciones', reservacion.id), updateData));
-      alert("¡Reservación actualizada correctamente en la base de datos!");
+      avisar("¡Reservación actualizada correctamente en la base de datos!");
       onClose();
     } catch (err) {
       console.error("Error updating document:", err);
-      alert("Error al intentar guardar los cambios.");
+      avisar("Error al intentar guardar los cambios.");
     } finally {
       setSubmitting(false);
     }
@@ -253,17 +254,17 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
     const abonosActuales = reservacion.abonos || [];
     if (abonosActuales.length > 0) {
       const suma = abonosActuales.reduce((acc, a) => acc + (parseFloat(a.monto) || 0), 0);
-      alert(`Esta reservación tiene ${abonosActuales.length} abono(s) por $${suma.toLocaleString('es-MX', { minimumFractionDigits: 2 })}.\n\nPara eliminarla, primero elimina sus abonos desde "Abonar".`);
+      avisar(`Esta reservación tiene ${abonosActuales.length} abono(s) por $${suma.toLocaleString('es-MX', { minimumFractionDigits: 2 })}.\n\nPara eliminarla, primero elimina sus abonos desde "Abonar".`);
       return;
     }
-    if (window.confirm("¿Estás seguro de que deseas eliminar permanentemente esta reservación?")) {
+    if (await confirmar("¿Estás seguro de que deseas eliminar permanentemente esta reservación?")) {
       try {
         await deleteDoc(doc(db, 'reservaciones', reservacion.id));
-        alert("Reservación eliminada exitosamente.");
+        avisar("Reservación eliminada exitosamente.");
         onClose();
       } catch (err) {
         console.error("Error deleting document:", err);
-        alert("Error al eliminar la reservación.");
+        avisar("Error al eliminar la reservación.");
       }
     }
   };
@@ -1078,11 +1079,11 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                 type="button"
                 onClick={() => {
                   if (!nuevoExtraConcepto.trim()) {
-                    alert("Por favor escribe un concepto para el extra.");
+                    avisar("Por favor escribe un concepto para el extra.");
                     return;
                   }
                   if (!nuevoExtraMonto || parseFloat(nuevoExtraMonto) <= 0) {
-                    alert("Por favor ingresa un monto válido mayor a 0.");
+                    avisar("Por favor ingresa un monto válido mayor a 0.");
                     return;
                   }
                   setExtras([...extras, { concepto: nuevoExtraConcepto.trim(), monto: parseFloat(nuevoExtraMonto) }]);

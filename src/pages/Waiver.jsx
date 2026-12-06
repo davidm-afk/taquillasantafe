@@ -11,6 +11,7 @@ import TecladoPantalla from '../components/TecladoPantalla';
 import FirmaPad from '../components/FirmaPad';
 import { RESPONSIVA, RESPONSIVA_VERSION, lineaCierre } from '../data/responsiva';
 import { aplicarTecla, validarAdulto, validarMenor, diaLocal, GENEROS, indiceBusqueda, mesesCumple } from '../data/waiver';
+import { confirmar } from '../utils/avisos';
 
 const CAMPOS_ADULTO = [
   { id: 'nombre', etiqueta: 'Nombre(s)', modo: 'texto' },
@@ -100,12 +101,12 @@ const Waiver = () => {
   }, [paso, reiniciar]);
 
   // Salida oculta del modo kiosco: tocar el logo 5 veces seguidas.
-  const tocarLogo = () => {
+  const tocarLogo = async () => {
     const ahora = Date.now();
     toquesLogo.current = [...toquesLogo.current.filter(t => ahora - t < 3000), ahora];
     if (toquesLogo.current.length >= 5) {
       toquesLogo.current = [];
-      if (window.confirm('¿Salir del modo kiosco?')) { logout(); navigate('/'); }
+      if (await confirmar('¿Salir del modo kiosco?')) { logout(); navigate('/'); }
     }
   };
 

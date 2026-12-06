@@ -14,7 +14,8 @@ const GoogleCalendarModal = ({
   onClose, 
   onEditEvent, 
   onAbonarEvent,
-  onPrintEvent
+  onPrintEvent,
+  onContratoEvent
 }) => {
   const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [selectedEventDetail, setSelectedEventDetail] = useState(null);
@@ -276,6 +277,7 @@ const GoogleCalendarModal = ({
             onPrintEvent(selectedEventDetail);
             setSelectedEventDetail(null);
           }}
+          onContrato={onContratoEvent}
         />
       )}
 

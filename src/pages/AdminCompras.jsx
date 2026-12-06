@@ -12,6 +12,7 @@ import { costoDeProducto, margen, fechaLocal } from '../data/metricas';
 import { ESTADOS_PEDIDO, sugerirPedido, totalPedido, mensajePedido, telefonoWhatsApp } from '../data/compras';
 import { guardarCostos, guardarProveedor, borrarProveedor, guardarPedido, marcarPedido, recibirPedido } from '../utils/compras';
 import { existenciasAl } from '../utils/inventario';
+import { avisar, confirmar } from '../utils/avisos';
 
 const PESTANAS = [['costos', '💲 Costos de insumos'], ['margen', '📈 Margen por producto'], ['proveedores', '🚚 Proveedores'], ['pedidos', '🧾 Pedidos']];
 const pesos = (n, dec = 0) => `$${(Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: 2 })}`;
@@ -157,8 +158,8 @@ const ProveedorModal = ({ proveedor, onClose }) => {
 const Proveedores = ({ proveedores }) => {
   const [editando, setEditando] = useState(null);
   const borrar = async (p) => {
-    if (!window.confirm(`¿Borrar al proveedor ${p.nombre}? Sus pedidos anteriores se conservan.`)) return;
-    try { await borrarProveedor(p.id); } catch (err) { console.error(err); alert('No se pudo borrar.'); }
+    if (!await confirmar(`¿Borrar al proveedor ${p.nombre}? Sus pedidos anteriores se conservan.`)) return;
+    try { await borrarProveedor(p.id); } catch (err) { console.error(err); avisar('No se pudo borrar.'); }
   };
   return (
     <div className="neu-box" style={{ padding: 18 }}>
@@ -310,11 +311,11 @@ const Pedidos = ({ pedidos, proveedores, costos, existencias, minimos, quien }) 
   const [recibiendo, setRecibiendo] = useState(null);
   const [filtro, setFiltro] = useState('abiertos');
   const lista = pedidos.filter(p => (filtro === 'abiertos' ? ['borrador', 'enviado'].includes(p.estado) : true));
-  const cancelar = async (p) => { if (window.confirm('¿Cancelar este pedido?')) await marcarPedido(p.id, 'cancelado').catch(err => { console.error(err); alert('No se pudo cancelar.'); }); };
+  const cancelar = async (p) => { if (await confirmar('¿Cancelar este pedido?')) await marcarPedido(p.id, 'cancelado').catch(err => { console.error(err); avisar('No se pudo cancelar.'); }); };
   const reenviar = (p) => {
     const prov = proveedores.find(x => x.id === p.proveedorId);
     const tel = telefonoWhatsApp(prov?.telefono);
-    if (!tel) { alert('El proveedor no tiene celular registrado.'); return; }
+    if (!tel) { avisar('El proveedor no tiene celular registrado.'); return; }
     window.open(`https://wa.me/${tel}?text=${encodeURIComponent(mensajePedido(prov, p.items))}`, '_blank');
   };
   return (

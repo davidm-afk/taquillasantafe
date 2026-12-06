@@ -3,19 +3,20 @@
 // "Buscar cliente" encuentra a quien ya se registró otro día (no tiene que volver a firmar).
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { avisar, confirmar } from '../utils/avisos';
 
 const hora = (ts) => (ts ? new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '');
 
 const ColaWaivers = ({ clientes = [], seleccionado, onSeleccionar, onBuscar, onPaseAnual, usuario }) => {
   const seleccionadoDeOtroDia = seleccionado && !clientes.some(c => c.id === seleccionado.id) ? seleccionado : null;
   const descartar = async (c) => {
-    if (!window.confirm(`¿Quitar a ${c.adulto?.nombreCompleto} de la lista? (por ejemplo, si se fue sin pagar)`)) return;
+    if (!await confirmar(`¿Quitar a ${c.adulto?.nombreCompleto} de la lista? (por ejemplo, si se fue sin pagar)`)) return;
     try {
       await updateDoc(doc(db, 'waivers', c.id), { estado: 'descartado', descartadoEn: Date.now(), descartadoPor: usuario || '' });
       if (seleccionado?.id === c.id) onSeleccionar(null);
     } catch (err) {
       console.error(err);
-      alert('No se pudo quitar de la lista.');
+      avisar('No se pudo quitar de la lista.');
     }
   };
 

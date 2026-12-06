@@ -85,7 +85,12 @@ test('hora de salida: sugerida por la mayor duración, vacía si es sin límite'
   const ahora = new Date(2026, 11, 3, 15, 10).getTime();
   assert.equal(horaSalidaSugerida([{ nombre: 'MEDIUM', categoria: 'Entradas', duration: 60 }, { nombre: 'Locker', categoria: 'Adicionales' }], ahora), '16:10');
   assert.equal(horaSalidaSugerida([{ nombre: 'MEDIUM', duration: 60, categoria: 'Entradas' }, { nombre: 'PREMIUM', duration: 180, categoria: 'Entradas' }], ahora), '18:10');
-  assert.equal(horaSalidaSugerida([{ nombre: 'SKY PASS', categoria: 'Entradas', duration: 0 }], ahora), '');
+  assert.equal(horaSalidaSugerida([{ nombre: 'SKY PASS', categoria: 'Entradas', duration: 0 }], ahora), '21:00', 'SKY PASS sale al cierre');
+  assert.equal(horaSalidaSugerida([{ nombre: 'MEDIUM', categoria: 'Entradas', duration: 60 }, { nombre: 'APOYO', categoria: 'Entradas', duration: 0 }], ahora), '16:10', 'APOYO sale con su hijo');
+  assert.equal(horaSalidaSugerida([{ nombre: 'PREMIUM', categoria: 'Entradas', duration: 180 }, { nombre: 'NO SALTADOR', categoria: 'Entradas' }], ahora), '18:10');
+  assert.equal(horaSalidaSugerida([{ nombre: 'NO SALTADOR', categoria: 'Entradas' }], ahora), '21:00', 'solo acompañante: al cierre');
+  assert.equal(horaSalidaSugerida([{ nombre: 'PREMIUM', categoria: 'Entradas', duration: 180 }], new Date(2026, 11, 3, 19, 30).getTime()), '21:00', 'no pasa del cierre');
+  assert.equal(horaSalidaSugerida([{ nombre: 'Locker', categoria: 'Adicionales' }], ahora), '');
 });
 
 test('hora de salida: formato del ticket y conversión', () => {

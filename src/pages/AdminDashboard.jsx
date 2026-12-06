@@ -1,22 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { useCaja } from '../context/CajaContext';
 import { LogOut } from 'lucide-react';
 import { db } from '../config/firebase';
 import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { descripcionCobro, tipoDeAbonoGuardado, clienteDeTextoViejo } from '../data/cobrosEventos';
 import GuestList from '../components/GuestList';
-import CerrarCajaModal from '../components/CerrarCajaModal';
+import TablaConceptos from '../components/TablaConceptos';
+import { AforoTarjeta } from '../components/IndicadorAforo';
+import { detalleDeVenta, conceptosDeVenta } from '../data/conceptos';
+import { esEntrada } from '../data/entradas';
 import { VERSION_LABEL } from '../config/version';
-import { buscarAbonoDeVenta, eliminarVentaDeAbono, folioDeVenta } from '../utils/abonos';
+import { buscarAbonoDeVenta, eliminarVentaDeAbono, folioDeVenta, reservacionDeVenta } from '../utils/abonos';
 import { invalidarResumen } from '../utils/metricas';
+import { avisar, confirmar } from '../utils/avisos';
+
+// Clave para guardar la reservación de un cobro: su id o, en ventas viejas, el folio del abono.
+const claveCobro = (v) => v.reservacionId || (folioDeVenta(v) ? `folio:${folioDeVenta(v)}` : null);
 
 const AdminDashboard = () => {
   const { logout } = useAuth();
-  const { cajasData, abrirCaja } = useCaja();
   const navigate = useNavigate();
 
-  const [closingCaja, setClosingCaja] = useState(null);
 
   // Format today's date as YYYY-MM-DD for the date input default
   const tzOffset = (new Date()).getTimezoneOffset() * 60000;
@@ -29,6 +34,8 @@ const AdminDashboard = () => {
   const [allData, setAllData] = useState([]);
   const [error, setError] = useState('');
   const [editingVenta, setEditingVenta] = useState(null);
+  // Reservaciones de los cobros de Eventos guardados antes de llevar cliente y fecha del evento.
+  const [reservasCobros, setReservasCobros] = useState({});
 
   useEffect(() => {
     setLoading(true);
@@ -59,14 +66,29 @@ const AdminDashboard = () => {
     return () => unsubscribe();
   }, [date, area]);
 
+  useEffect(() => {
+    const faltan = new Map();
+    (data || []).forEach(v => {
+      if (v.area !== 'Eventos' || v.evento) return;
+      const clave = claveCobro(v);
+      if (clave && !(clave in reservasCobros)) faltan.set(clave, v);
+    });
+    if (!faltan.size) return;
+    Promise.all([...faltan].map(([clave, v]) => reservacionDeVenta(v).then(r => [clave, r]).catch(() => [clave, null])))
+      .then(pares => setReservasCobros(prev => ({ ...prev, ...Object.fromEntries(pares) })));
+  }, [data, reservasCobros]);
+
+  // "Anticipo · Laura Méndez · Evento 12/12/26" también para cobros viejos.
+  const detalleCobroEvento = (v) => {
+    if (v.evento) return v.productos;
+    const clave = claveCobro(v);
+    const r = clave ? reservasCobros[clave] : null;
+    const cliente = r?.cliente || v.cliente || clienteDeTextoViejo(v.productos);
+    if (!r) return cliente ? `Abono · ${cliente}` : (v.productos || '—');
+    return descripcionCobro(tipoDeAbonoGuardado(r, folioDeVenta(v)) || 'Abono', cliente, r.fecha);
+  };
+
   // Procesamiento de métricas
-  let totalEfectivo = 0;
-  let totalTarjeta = 0;
-  let totalTransferencia = 0;
-  let totalAmex = 0;
-  let totalVisa = 0;
-  let totalMastercard = 0;
-  let totalClip = 0;
 
   // Global Totals
   let granTotalGanancia = 0;
@@ -132,31 +154,6 @@ const AdminDashboard = () => {
 
   if (data) {
     data.forEach(venta => {
-      const ventaTotal = parseFloat(venta.total || venta.Total || 0);
-      const metodo = venta.metodoPago || venta['Método de Pago'] || '';
-
-      if (venta.pagoEfectivo !== undefined) {
-        totalEfectivo += parseFloat(venta.pagoEfectivo || 0);
-        totalAmex += parseFloat(venta.pagoAmex || 0);
-        totalVisa += parseFloat(venta.pagoVisa || 0);
-        totalMastercard += parseFloat(venta.pagoMastercard || 0);
-        const tarjetaLegacy = parseFloat(venta.pagoTarjeta || 0) + parseFloat(venta.pagoDebito || 0) + parseFloat(venta.pagoCredito || 0);
-        const tarjetaDesglosada = parseFloat(venta.pagoAmex || 0) + parseFloat(venta.pagoVisa || 0) + parseFloat(venta.pagoMastercard || 0);
-        if (tarjetaDesglosada === 0 && tarjetaLegacy > 0) {
-          totalTarjeta += tarjetaLegacy;
-        }
-        totalTransferencia += parseFloat(venta.pagoTransferencia || 0);
-        totalClip += parseFloat(venta.pagoClip || 0);
-      } else if (metodo.toLowerCase() === 'efectivo') {
-        totalEfectivo += ventaTotal;
-      } else if (metodo.toLowerCase() === 'transferencia') {
-        totalTransferencia += ventaTotal;
-      } else if (metodo.toLowerCase().includes('clip') || metodo.toLowerCase().includes('link')) {
-        totalClip += ventaTotal;
-      } else {
-        totalTarjeta += ventaTotal;
-      }
-
       if (area === 'Taquilla') {
         const entradasStr = venta.entradas || venta.resumenEntradas || '';
         if (entradasStr && entradasStr !== 'Ninguna') {
@@ -248,15 +245,15 @@ const AdminDashboard = () => {
         ? `Esta venta es el abono ${folioDeVenta(venta)} de "${encontrado.cliente}". Se eliminará del corte Y de la reservación.\n\n¿Continuar?`
         : `Esta venta es un abono (${folioDeVenta(venta)}) pero no se encontró su reservación. Solo se eliminará del corte.\n\n¿Continuar?`)
       : "¿Estás seguro de que deseas eliminar permanentemente esta venta de los registros de Firebase?";
-    if (window.confirm(aviso)) {
+    if (await confirmar(aviso)) {
       try {
         if (esAbono) await eliminarVentaDeAbono(venta, encontrado);
         else await deleteDoc(doc(db, 'ventas', venta.id));
         invalidarResumen(venta.timestamp);
-        alert("Venta eliminada exitosamente.");
+        avisar("Venta eliminada exitosamente.");
       } catch (err) {
         console.error("Error al eliminar venta:", err);
-        alert("Error al intentar eliminar la venta de Firebase.");
+        avisar("Error al intentar eliminar la venta de Firebase.");
       }
     }
   };
@@ -321,12 +318,11 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Cajas Abiertas / Cerradas */}
+      <AforoTarjeta />
+
+      {/* Cajas del día */}
       <div style={{ display: 'flex', gap: '20px', marginBottom: '20px', flexWrap: 'wrap' }}>
         {['Taquilla', 'Cafeteria', 'Eventos'].map(areaName => {
-          const cajaInfo = cajasData[areaName];
-          const isCerrada = cajaInfo && cajaInfo.abierta === false;
-          const isAbierta = !isCerrada;
           let ef = 0, tarjeta = 0, trans = 0, clip = 0;
           let amex = 0, visa = 0, mastercard = 0;
           
@@ -356,24 +352,13 @@ const AdminDashboard = () => {
             }
           });
           const total = ef + amex + visa + mastercard + tarjeta + trans + clip;
-          const totalesObj = { ef, deb: tarjeta + amex + visa + mastercard, cred: 0, trans, clip, amex, visa, mastercard, tarjetaSinTipo: tarjeta, totalGeneral: total };
 
           return (
             <div key={areaName} className="neu-box" style={{ padding: '20px', flex: '1', minWidth: '250px', position: 'relative' }}>
-              <h3 style={{ margin: '0 0 15px 0', color: isAbierta ? 'var(--accent-blue)' : 'var(--text-muted)', borderBottom: '2px solid var(--bg-color)', paddingBottom: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Caja {areaName}</span>
-                <span style={{ 
-                  fontSize: '0.8rem', 
-                  backgroundColor: isAbierta ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)', 
-                  color: isAbierta ? 'var(--accent-success)' : 'var(--accent-danger)', 
-                  padding: '2px 8px', 
-                  borderRadius: '12px',
-                  fontWeight: 'bold'
-                }}>
-                  {isAbierta ? 'Abierta' : 'Cerrada'}
-                </span>
+              <h3 style={{ margin: '0 0 15px 0', color: 'var(--accent-blue)', borderBottom: '2px solid var(--bg-color)', paddingBottom: '10px' }}>
+                Caja {areaName === 'Cafeteria' ? 'Cafetería' : areaName}
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.9rem', opacity: isAbierta ? 1 : 0.6 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.9rem' }}>
                 <div><strong>💵 Efectivo:</strong></div><div style={{ textAlign: 'right' }}>${ef.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
                 <div><strong>🟦 AMEX:</strong></div><div style={{ textAlign: 'right', color: amex > 0 ? 'var(--accent-blue)' : 'var(--text-muted)' }}>${amex.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
                 <div><strong>🔵 VISA:</strong></div><div style={{ textAlign: 'right', color: visa > 0 ? 'var(--accent-blue)' : 'var(--text-muted)' }}>${visa.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
@@ -393,56 +378,14 @@ const AdminDashboard = () => {
                   </>
                 )}
                 <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--bg-color)', margin: '5px 0' }}></div>
-                <div style={{ fontSize: '1rem', color: isAbierta ? 'var(--accent-blue)' : 'inherit' }}><strong>Total:</strong></div>
+                <div style={{ fontSize: '1rem', color: 'var(--accent-blue)' }}><strong>Total:</strong></div>
                 <div style={{ textAlign: 'right', fontSize: '1rem', fontWeight: 'bold' }}>${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
               </div>
               
-              {date !== todayStr ? (
-                // El estado de las cajas siempre es el de HOY; los montos son de la fecha elegida.
-                // Cerrar con otra fecha elegida cerraba la caja de hoy con montos de otro día.
-                <button
-                  className="neu-button"
-                  style={{ width: '100%', marginTop: '15px', color: 'var(--text-muted)', fontSize: '0.85rem' }}
-                  onClick={() => setDate(todayStr)}
-                  title="El cierre de caja solo se hace con la fecha de hoy"
-                >
-                  Montos del {date.split('-').reverse().join('/')} · Ir a hoy para cerrar
-                </button>
-              ) : isAbierta ? (
-                <button
-                  className="neu-button"
-                  style={{ width: '100%', marginTop: '15px', color: 'var(--accent-danger)' }}
-                  onClick={() => setClosingCaja({ area: areaName, totales: totalesObj, ventas: ventasArea })}
-                >
-                  Cerrar Caja
-                </button>
-              ) : (
-                <button 
-                  className="neu-button" 
-                  style={{ width: '100%', marginTop: '15px', color: 'var(--accent-success)' }}
-                  onClick={async () => {
-                    if (window.confirm(`¿Deseas volver a abrir la caja de ${areaName}?`)) {
-                      await abrirCaja(areaName);
-                    }
-                  }}
-                >
-                  Reabrir Caja
-                </button>
-              )}
             </div>
           );
         })}
       </div>
-
-      {closingCaja && (
-        <CerrarCajaModal 
-          area={closingCaja.area} 
-          totalesSistema={closingCaja.totales}
-          ventasData={closingCaja.ventas}
-          onClose={() => setClosingCaja(null)}
-          onSuccess={() => {}}
-        />
-      )}
 
       {/* Totales Globales del Día (Todas las Áreas) */}
       {!loading && !error && allData && (
@@ -617,6 +560,10 @@ const AdminDashboard = () => {
           </div>
           {area === 'Taquilla' && <GuestList />}
 
+          {(area === 'Taquilla' || area === 'Cafeteria') && (
+            <div style={{ marginTop: 30 }}><TablaConceptos ventas={data} area={area} fecha={date} /></div>
+          )}
+
           {/* Tabla de Registro de Ventas del Día */}
           <div className="neu-box" style={{ padding: '25px', marginTop: '30px', textAlign: 'left' }}>
             <h2 className="text-gradient-blue" style={{ marginTop: 0, fontSize: '1.6rem', marginBottom: '20px', borderBottom: '2px solid var(--bg-color)', paddingBottom: '12px' }}>
@@ -648,8 +595,8 @@ const AdminDashboard = () => {
                           {venta.folio && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{venta.folio}</div>}
                           {venta.cliente?.nombre && <div style={{ fontSize: '0.75rem', color: 'var(--accent-orange)' }}>{venta.cliente.nombre}</div>}
                         </td>
-                        <td style={{ padding: '12px 8px', maxWidth: '300px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {venta.entradas || venta.productos || 'Ninguno'}
+                        <td style={{ padding: '12px 8px', maxWidth: '420px', whiteSpace: 'normal', lineHeight: 1.4 }}>
+                          {venta.area === 'Eventos' ? detalleCobroEvento(venta) : (detalleDeVenta(venta) || '—')}
                         </td>
                         <td style={{ padding: '12px 8px' }}>{venta.metodoPago}</td>
                         <td style={{ padding: '12px 8px', fontWeight: 'bold' }}>
@@ -716,6 +663,16 @@ const EditVentaModal = ({ venta, onClose }) => {
   const [pagoEfectivo, setPagoEfectivo] = useState(venta.pagoEfectivo !== undefined ? venta.pagoEfectivo : (metodoInicial === 'Efectivo' ? venta.total : 0));
   const [pagoTarjeta, setPagoTarjeta] = useState(venta.pagoTarjeta !== undefined ? venta.pagoTarjeta : (metodoInicial === 'Tarjeta' ? venta.total : 0));
   const [detalle, setDetalle] = useState(venta.entradas || venta.productos || '');
+  // Taquilla y Cafetería se editan por renglones (concepto, cantidad, precio) y el total se
+  // calcula solo; así el detalle y el total nunca dejan de coincidir. Eventos (abonos) se
+  // edita como antes.
+  const porRenglones = venta.area !== 'Eventos';
+  const [renglones, setRenglones] = useState(() => conceptosDeVenta(venta).map((c, i) => ({
+    ...(Array.isArray(venta.cart) && venta.cart[i] ? venta.cart[i] : {}),
+    nombre: c.nombre, qty: String(c.qty), precio: String(c.precio),
+  })));
+  const totalRenglones = Math.round(renglones.reduce((s, r) => s + (parseInt(r.qty, 10) || 0) * (parseFloat(r.precio) || 0), 0) * 100) / 100;
+  const cambiarRenglon = (i, campo, valor) => setRenglones(prev => prev.map((r, j) => (j === i ? { ...r, [campo]: valor } : r)));
   const [exitHour, setExitHour] = useState(venta.exitHour !== null && venta.exitHour !== undefined ? venta.exitHour : '');
   const [exitMinute, setExitMinute] = useState(venta.exitMinute !== null && venta.exitMinute !== undefined ? venta.exitMinute : '');
   const [submitting, setSubmitting] = useState(false);
@@ -727,18 +684,20 @@ const EditVentaModal = ({ venta, onClose }) => {
     try {
       const updateData = {
         cajero,
-        total: parseFloat(totalVal) || 0,
+        total: porRenglones ? totalRenglones : (parseFloat(totalVal) || 0),
         metodoPago,
       };
 
-      const cardAmount = metodoPago === 'Mixto' ? (parseFloat(pagoTarjeta) || 0) : (metodoPago === 'Tarjeta' ? updateData.total : 0);
+      const cardAmount = metodoPago === 'Mixto'
+        ? (porRenglones ? Math.max(0, updateData.total - (parseFloat(pagoEfectivo) || 0)) : (parseFloat(pagoTarjeta) || 0))
+        : (metodoPago === 'Tarjeta' ? updateData.total : 0);
 
       if (metodoPago === 'Mixto') {
         updateData.pagoEfectivo = parseFloat(pagoEfectivo) || 0;
         updateData.pagoTarjeta = cardAmount;
         updateData.pagoTransferencia = 0;
         updateData.pagoClip = 0;
-        updateData.total = updateData.pagoEfectivo + cardAmount;
+        if (!porRenglones) updateData.total = updateData.pagoEfectivo + cardAmount;
       } else if (metodoPago === 'Efectivo') {
         updateData.pagoEfectivo = updateData.total;
         updateData.pagoTarjeta = 0;
@@ -785,8 +744,22 @@ const EditVentaModal = ({ venta, onClose }) => {
         }
       }
 
+      if (porRenglones) {
+        const cart = renglones
+          .filter(r => r.nombre.trim() && (parseInt(r.qty, 10) || 0) > 0)
+          .map(r => ({ ...r, nombre: r.nombre.trim(), qty: parseInt(r.qty, 10) || 1, precio: parseFloat(r.precio) || 0 }));
+        const texto = (lista) => lista.map(r => `${r.qty}x ${r.nombre} ($${r.precio})`).join(' | ');
+        updateData.cart = cart;
+        if (venta.area === 'Taquilla') {
+          updateData.entradas = texto(cart.filter(esEntrada)) || 'Ninguna';
+          updateData.adicionales = texto(cart.filter(r => !esEntrada(r))) || 'Ninguno';
+        } else {
+          updateData.productos = texto(cart) || 'Ninguno';
+        }
+      }
+
       if (venta.area === 'Taquilla') {
-        updateData.entradas = detalle;
+        if (!porRenglones) updateData.entradas = detalle;
         if (exitHour !== '' && exitMinute !== '') {
           // La hora de salida es del día de la venta, no de hoy (editar una venta de ayer
           // la volvía "invitado activo" hoy).
@@ -800,17 +773,17 @@ const EditVentaModal = ({ venta, onClose }) => {
           updateData.exitMinute = null;
           updateData.exitTimestamp = null;
         }
-      } else {
+      } else if (!porRenglones) {
         updateData.productos = detalle;
       }
 
       await updateDoc(doc(db, 'ventas', venta.id), updateData);
       invalidarResumen(venta.timestamp);
-      alert("Venta actualizada con éxito.");
+      avisar("Venta actualizada con éxito.");
       onClose();
     } catch (err) {
       console.error("Error al actualizar venta:", err);
-      alert("Hubo un error al guardar los cambios en Firebase.");
+      avisar("Hubo un error al guardar los cambios en Firebase.");
     } finally {
       setSubmitting(false);
     }
@@ -833,31 +806,55 @@ const EditVentaModal = ({ venta, onClose }) => {
             />
           </div>
 
-          <div>
-            <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>DETALLE (BOLETOS / PRODUCTOS)</label>
-            <input
-              type="text"
-              className="neu-input"
-              value={detalle}
-              onChange={(e) => setDetalle(e.target.value)}
-              required
-              style={{ marginTop: '5px' }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', gap: '15px' }}>
-            <div style={{ flex: 1 }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>TOTAL ($)</label>
+          {porRenglones ? (
+            <div>
+              <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>CONCEPTOS</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 70px 90px 30px', gap: 6, marginTop: 5, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                <span>Concepto</span><span>Cantidad</span><span>Precio c/u</span><span />
+              </div>
+              {renglones.map((r, i) => (
+                <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 70px 90px 30px', gap: 6, marginTop: 6 }}>
+                  <input className="neu-input" value={r.nombre} onChange={(e) => cambiarRenglon(i, 'nombre', e.target.value)} style={{ padding: '8px 10px' }} />
+                  <input className="neu-input" type="number" min="1" value={r.qty} onChange={(e) => cambiarRenglon(i, 'qty', e.target.value)} style={{ padding: '8px 6px' }} />
+                  <input className="neu-input" type="number" step="0.01" value={r.precio} onChange={(e) => cambiarRenglon(i, 'precio', e.target.value)} style={{ padding: '8px 6px' }} />
+                  <button type="button" className="neu-button" onClick={() => setRenglones(prev => prev.filter((_, j) => j !== i))} title="Quitar renglón" style={{ padding: 0, color: 'var(--accent-danger)' }}>✕</button>
+                </div>
+              ))}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+                <button type="button" className="neu-button" onClick={() => setRenglones(prev => [...prev, { nombre: '', qty: '1', precio: '' }])} style={{ padding: '6px 12px', fontSize: '0.85rem' }}>+ Renglón</button>
+                <strong>Total: ${totalRenglones.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</strong>
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>Para un descuento agrega un renglón "Descuento" con precio negativo (ej. -50).</div>
+            </div>
+          ) : (
+            <div>
+              <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>DETALLE</label>
               <input
-                type="number"
-                step="0.01"
+                type="text"
                 className="neu-input"
-                value={totalVal}
-                onChange={(e) => setTotalVal(e.target.value)}
+                value={detalle}
+                onChange={(e) => setDetalle(e.target.value)}
                 required
                 style={{ marginTop: '5px' }}
               />
             </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '15px' }}>
+            {!porRenglones && (
+              <div style={{ flex: 1 }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>TOTAL ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="neu-input"
+                  value={totalVal}
+                  onChange={(e) => setTotalVal(e.target.value)}
+                  required
+                  style={{ marginTop: '5px' }}
+                />
+              </div>
+            )}
             <div style={{ flex: 1 }}>
               <label style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)' }}>MÉTODO DE PAGO</label>
               <select
@@ -902,7 +899,8 @@ const EditVentaModal = ({ venta, onClose }) => {
                   type="number"
                   step="0.01"
                   className="neu-input"
-                  value={pagoTarjeta}
+                  readOnly={porRenglones}
+                  value={porRenglones ? Math.max(0, totalRenglones - (parseFloat(pagoEfectivo) || 0)) : pagoTarjeta}
                   onChange={(e) => {
                     const val = parseFloat(e.target.value) || 0;
                     setPagoTarjeta(e.target.value);

@@ -3,11 +3,11 @@ import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { calcularTotalVenta, formatFecha, getDiaSemanaLabel, parseDateString, telefonoWhatsApp } from './calculos';
 import { useCatalogoEventos } from './useCatalogoEventos';
+import { PLANTILLAS_DEFECTO, llenarPlantilla } from '../../data/plantillas';
+import { usePlantillas, guardarPlantilla as guardarPlantillaCompartida } from '../../utils/plantillas';
+import { avisar } from '../../utils/avisos';
 
-const PLANTILLA_DEFECTO =
-  'Hola {cliente}, te saludamos de Sky Zone Santa Fe. Te recordamos tu evento del {dia} {fecha} ({paquete}). ' +
-  'Tu saldo pendiente es de {saldo}. ¿Te ayudamos a liquidarlo? Puedes pagar en el parque, por transferencia o con link de pago.';
-const CLAVE_PLANTILLA = 'skyzone_plantilla_cobranza';
+const PLANTILLA_DEFECTO = PLANTILLAS_DEFECTO.cobranza;
 
 const dinero = (n) => `$${(Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
 
@@ -23,8 +23,13 @@ const RANGOS = [
 const CobranzaModal = ({ eventosReservados = [], onClose, onAbonar }) => {
   const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [rango, setRango] = useState('15');
-  const [plantilla, setPlantilla] = useState(() => localStorage.getItem(CLAVE_PLANTILLA) || PLANTILLA_DEFECTO);
-  const [editandoPlantilla, setEditandoPlantilla] = useState(false);
+  // Plantilla compartida por todas las computadoras (antes se guardaba solo en esta).
+  const plantillas = usePlantillas();
+  const [borrador, setBorrador] = useState(null);
+  const editandoPlantilla = borrador !== null;
+  const plantilla = editandoPlantilla ? borrador : plantillas.cobranza;
+  const setPlantilla = setBorrador;
+  const setEditandoPlantilla = (v) => setBorrador(v ? plantillas.cobranza : null);
 
   // Momento en que se abrió la lista (para "hoy" y "recordado hace X días").
   const [ahora] = useState(() => Date.now());
@@ -52,13 +57,14 @@ const CobranzaModal = ({ eventosReservados = [], onClose, onAbonar }) => {
 
   const saldoTotal = lista.reduce((acc, x) => acc + x.saldo, 0);
 
-  const mensajePara = (x) => plantilla
-    .replaceAll('{cliente}', x.ev.cliente || '')
-    .replaceAll('{dia}', getDiaSemanaLabel(x.ev.fecha).toLowerCase())
-    .replaceAll('{fecha}', formatFecha(x.ev.fecha))
-    .replaceAll('{paquete}', x.ev.paquete || '')
-    .replaceAll('{saldo}', dinero(x.saldo))
-    .replaceAll('{total}', dinero(x.total));
+  const mensajePara = (x) => llenarPlantilla(plantillas.cobranza, {
+    cliente: x.ev.cliente || '',
+    dia: getDiaSemanaLabel(x.ev.fecha).toLowerCase(),
+    fecha: formatFecha(x.ev.fecha),
+    paquete: x.ev.paquete || '',
+    saldo: dinero(x.saldo),
+    total: dinero(x.total),
+  });
 
   const enviar = async (x) => {
     const tel = telefonoWhatsApp(x.ev.telefono);
@@ -71,9 +77,14 @@ const CobranzaModal = ({ eventosReservados = [], onClose, onAbonar }) => {
     }
   };
 
-  const guardarPlantilla = () => {
-    localStorage.setItem(CLAVE_PLANTILLA, plantilla);
-    setEditandoPlantilla(false);
+  const guardarPlantilla = async () => {
+    try {
+      await guardarPlantillaCompartida('cobranza', plantilla);
+      setBorrador(null);
+    } catch (err) {
+      console.error(err);
+      avisar('No se pudo guardar el mensaje.');
+    }
   };
 
   const haceCuanto = (ts) => {
@@ -117,7 +128,8 @@ const CobranzaModal = ({ eventosReservados = [], onClose, onAbonar }) => {
           <div style={{ flex: 1, minWidth: '260px' }}>
             {editandoPlantilla ? (
               <div>
-                <textarea className="neu-input" value={plantilla} onChange={e => setPlantilla(e.target.value)} rows={4} style={{ width: '100%', fontSize: '0.85rem' }} />
+                <textarea className="neu-input" value={plantilla} onChange={e => setPlantilla(e.target.value)} rows={7} style={{ width: '100%', fontSize: '0.85rem' }} />
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Se reemplazan: {'{cliente} {dia} {fecha} {paquete} {saldo} {total}'}. El mensaje es el mismo en todas las computadoras.</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '4px 0' }}>Puedes usar: {'{cliente} {dia} {fecha} {paquete} {saldo} {total}'}</div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button type="button" className="neu-button" onClick={guardarPlantilla} style={{ padding: '6px 12px', color: 'var(--accent-blue)', fontWeight: 'bold' }}>Guardar mensaje</button>

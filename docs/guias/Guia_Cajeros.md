@@ -8,6 +8,8 @@ Cómo usar el sistema en cada área: **Taquilla**, **kiosco de responsiva (Waive
 
 ## 1. Antes de empezar
 
+> **Avisos del sistema:** los mensajes, confirmaciones ("¿Seguro que…?") y preguntas aparecen en una ventana con el estilo del sistema, en medio de la pantalla. Lee el mensaje y toca el botón que corresponda.
+
 ### Entrar
 
 ![Inicio de sesión](img/01-login.png)
@@ -45,7 +47,7 @@ Botón rojo de la flecha, abajo a la izquierda. Si la computadora se queda sola,
 
 La pantalla tiene tres partes:
 
-- **Izquierda:** entradas y adicionales. Arriba, el buscador, **Reimprimir Ticket**, **Arqueo de Caja** y la hora.
+- **Izquierda:** entradas y adicionales. Arriba, el buscador, **👥 Aforo**, **Reimprimir Ticket**, **Arqueo de Caja** y la hora.
 - **Centro:** el **carrito** con lo que vas a cobrar.
 - **Derecha:** **Clientes registrados**, quienes firmaron la responsiva en el kiosco y están esperando pagar, en orden de llegada.
 
@@ -140,6 +142,23 @@ Los clientes con **pase anual** no pagan su entrada: se registra su visita. Bot�
 
 ![Visita repetida](img/taquilla-pase-repetido.png)
 
+### Aforo
+
+El botón **👥 Aforo** dice cuántas personas hay dentro del parque (máximo 250), contando saltadores, NO SALTADOR, APOYO y las fiestas en curso.
+
+- **Verde:** normal. **Amarillo:** casi lleno (90 % o más). **Rojo:** lleno.
+- Es solo un aviso: **puedes seguir vendiendo**. Avisa a tu encargado si está en amarillo o rojo.
+
+### Hora de salida
+
+- Nunca pasa de las **9:00 pm**.
+- **SKY PASS** siempre sale a las **9:00 pm**.
+- **APOYO** y **NO SALTADOR** salen a la misma hora que el niño que acompañan.
+
+### Precio abierto (Locker, Maquillaje)
+
+Al agregarlo aparece una ventana: escribe el precio y presiona **Agregar** (o Enter).
+
 ### Producto que no está en la lista
 
 Abajo hay un formulario para agregar un producto con nombre y precio (como entrada o como adicional). Úsalo solo cuando te lo indiquen.
@@ -229,8 +248,8 @@ El cliente pasa a Taquilla, donde ya aparece en la columna **Clientes registrado
 
 ### Casos especiales
 
-- **Combos:** al agregarlos, el sistema pregunta qué bebida lleva.
-- **Precio abierto:** al agregarlo, el sistema pide el precio.
+- **Combos:** al agregarlos aparece una ventana con las bebidas: **toca** la que eligió el cliente.
+- **Precio abierto:** al agregarlo aparece una ventana para escribir el precio.
 - **Producto que no está en la lista:** formulario de abajo con nombre y precio.
 
 ---
@@ -239,7 +258,7 @@ El cliente pasa a Taquilla, donde ya aparece en la columna **Clientes registrado
 
 ![Pantalla de Eventos](img/eventos.png)
 
-- **Arriba:** **💬 Cobranza**, **Eventos por Vendedor**, **Eventos por Tipo**, **Ordenar Paquetes**, **Arqueo de Caja** y **📅 Calendario**.
+- **Arriba:** **💬 Cobranza**, **📲 Recordatorios**, **Eventos por Vendedor**, **Eventos por Tipo**, **Ordenar Paquetes**, **Arqueo de Caja** y **📅 Calendario**.
 - **Mostrar resumen por:** día, semana, mes actual, mes próximo o todo. Muestra reservas, saltadores, adultos y recaudación.
 - **Izquierda:** **Crear Reservación**.
 - **Derecha:** **Reservaciones de la Semana**, con buscador por cliente, teléfono o vendedor.
@@ -256,6 +275,7 @@ El cliente pasa a Taquilla, donde ya aparece en la columna **Clientes registrado
 - **✏️ Editar:** cambia datos, paquete, comida, horas o extras.
 - **💰 Abonar:** registra un pago.
 - **📄 PDF:** ficha de la reservación para imprimir o enviar.
+- **📜 Contrato:** contrato PROFECO ya lleno con los datos de la reservación. Se abre en otra ventana con el botón **🖨️ Imprimir / Guardar como PDF**. El número de contrato (`C-0001`…) se asigna la primera vez y no cambia. Los datos de persona física o moral, domicilio, casillas sí/no y firmas se llenan a mano.
 
 ### Registrar un abono
 
@@ -263,10 +283,12 @@ El cliente pasa a Taquilla, donde ya aparece en la columna **Clientes registrado
 
 1. Revisa **Costo total**, **Total abonado** y **Saldo restante**.
 2. En **Registrar nuevo abono**: fecha, método de pago y monto.
-3. **💾 Registrar Abono.** Recibe un folio `E-…` y entra al corte de la caja de Eventos.
+3. **💾 Registrar Abono.** Recibe un folio `E-…`, se guarda con la hora real y entra a lo cobrado de la caja de Eventos.
+
+El sistema le pone el tipo solo: **Anticipo** (primer pago), **Abono** (los siguientes) o **Liquidado** (el pago que deja el saldo en $0). El recibo incluye al **vendedor** del evento.
 
 - **Recibo Total Evento** y **Recibo Completo** imprimen los recibos.
-- El bote de basura elimina un abono registrado por error (también lo quita del corte).
+- El bote de basura elimina un abono registrado por error (también lo quita de lo cobrado del día).
 - Cuando el saldo llega a $0, aparece **Evento totalmente liquidado**.
 
 ### Cobranza
@@ -277,7 +299,15 @@ Lista de eventos con **saldo pendiente**: próximos 7, 15 o 30 días, todos los 
 
 - **WhatsApp** abre el chat del cliente con el recordatorio listo (fecha, saldo y datos del evento). Revisa el mensaje y envíalo.
 - **Abonar** registra el pago desde ahí mismo.
-- **Editar mensaje del recordatorio** cambia el texto que se envía.
+- **Editar mensaje del recordatorio** cambia el texto que se envía (para todas las cajas).
+
+### Recordatorios
+
+**📲 Recordatorios** muestra las fiestas de **mañana**, **hoy** o **pasado mañana**. En cada una:
+
+- **WhatsApp** abre el chat con el recordatorio de la fiesta listo para enviar.
+- **📄 Enviar ficha PDF** comparte la ficha de la reservación (en tableta se elige WhatsApp; en computadora se descarga para adjuntarla).
+- Queda anotado cuándo se envió el recordatorio.
 
 ### Calendario
 

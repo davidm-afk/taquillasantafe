@@ -10,6 +10,7 @@ import { estadoPase, MENSAJE_ESTADO, diasParaVencer, validarPase } from '../data
 import { normalizarTexto } from '../data/waiver';
 import { fechaLocal } from '../data/metricas';
 import { actualizarPase, visitasDePase } from '../utils/pases';
+import { avisar, confirmar } from '../utils/avisos';
 
 const fechaTexto = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
 const fechaHora = (ms) => (ms ? new Date(ms).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—');
@@ -38,8 +39,8 @@ const DetallePase = ({ pase, hoy, quien, onClose }) => {
   };
   const cambiarEstado = async () => {
     const cancelar = pase.estado !== 'cancelado';
-    if (cancelar && !window.confirm(`¿Cancelar el pase de ${pase.titular}? Ya no podrá registrar visitas.`)) return;
-    await actualizarPase(pase.folio, { estado: cancelar ? 'cancelado' : 'activo' }, quien).catch(e => { console.error(e); alert('No se pudo cambiar.'); });
+    if (cancelar && !await confirmar(`¿Cancelar el pase de ${pase.titular}? Ya no podrá registrar visitas.`)) return;
+    await actualizarPase(pase.folio, { estado: cancelar ? 'cancelado' : 'activo' }, quien).catch(e => { console.error(e); avisar('No se pudo cambiar.'); });
     onClose();
   };
   const campo = (k, t, tipo = 'text') => (

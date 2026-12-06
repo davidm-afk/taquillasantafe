@@ -20,7 +20,8 @@ const TipoEventsModal = ({
   onClose,
   onEditEvent,
   onAbonarEvent,
-  onPrintEvent
+  onPrintEvent,
+  onContratoEvent
 }) => {
   const { catalogoEventos, preciosEventos } = useCatalogoEventos();
   const [groupMode, setGroupMode] = useState('familia'); // 'familia' (agrupado por tipo) | 'exacto' (por paquete exacto)
@@ -1177,6 +1178,7 @@ const TipoEventsModal = ({
               onAbonarEvent(ev);
             }}
             onPrint={(ev) => onPrintEvent(ev)}
+            onContrato={onContratoEvent}
           />
         )}
       </div>

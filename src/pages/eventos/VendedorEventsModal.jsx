@@ -18,7 +18,8 @@ const VendedorEventsModal = ({
   onClose,
   onEditEvent,
   onAbonarEvent,
-  onPrintEvent
+  onPrintEvent,
+  onContratoEvent
 }) => {
   const { catalogoEventos, preciosEventos, vendedores } = useCatalogoEventos();
   const [selectedVendedor, setSelectedVendedor] = useState('');
@@ -1112,6 +1113,7 @@ const VendedorEventsModal = ({
               onAbonarEvent(ev);
             }}
             onPrint={(ev) => onPrintEvent(ev)}
+            onContrato={onContratoEvent}
           />
         )}
       </div>

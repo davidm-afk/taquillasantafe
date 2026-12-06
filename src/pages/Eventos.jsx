@@ -25,7 +25,10 @@ import GoogleCalendarModal from './eventos/GoogleCalendarModal';
 import VendedorEventsModal from './eventos/VendedorEventsModal';
 import TipoEventsModal from './eventos/TipoEventsModal';
 import CobranzaModal from './eventos/CobranzaModal';
+import RecordatoriosModal from './eventos/RecordatoriosModal';
+import { abrirContrato } from '../utils/contrato';
 import PDFReservacionPrint from './eventos/PDFReservacionPrint';
+import { avisar } from '../utils/avisos';
 
 const Eventos = () => {
   const { user } = useAuth();
@@ -122,6 +125,7 @@ const Eventos = () => {
   const [showTipoModal, setShowTipoModal] = useState(false);
   // Modal de cobranza (eventos con saldo pendiente + recordatorio por WhatsApp)
   const [showCobranza, setShowCobranza] = useState(false);
+  const [showRecordatorios, setShowRecordatorios] = useState(false);
   // Estado para modal de reordenamiento de paquetes
   const [showOrdenarModal, setShowOrdenarModal] = useState(false);
 
@@ -137,6 +141,14 @@ const Eventos = () => {
 
   // Estado para la ficha A4 de reservación a imprimir
   const [printReservacionData, setPrintReservacionData] = useState(null);
+
+  // Contrato PROFECO lleno con los datos de la reservación (para imprimir o guardar en PDF).
+  const handleContrato = (ev) => {
+    abrirContrato(ev, catalogoEventos, preciosEventos).catch(err => {
+      console.error('Contrato:', err);
+      if (err.message === 'ventana-bloqueada') avisar('El navegador bloqueó la ventana del contrato. Permite las ventanas emergentes para este sitio.');
+    });
+  };
 
   const handlePrintReservacion = (ev) => {
     setPrintReservacionData(ev);
@@ -171,7 +183,7 @@ const Eventos = () => {
   const handleCrearEvento = async (e) => {
     e.preventDefault();
     if (!cliente.trim()) {
-      alert("Por favor ingresa al menos el nombre del cliente para identificar la reservación.");
+      avisar("Por favor ingresa al menos el nombre del cliente para identificar la reservación.");
       return;
     }
 
@@ -180,7 +192,7 @@ const Eventos = () => {
       // Validación del Formato dd/mm/yyyy
       const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
       if (!dateRegex.test(fecha.trim())) {
-        alert("Por favor ingresa la fecha en formato DD/MM/YYYY (ejemplo: 30/05/2026).");
+        avisar("Por favor ingresa la fecha en formato DD/MM/YYYY (ejemplo: 30/05/2026).");
         return;
       }
       // Convertir de dd/mm/yyyy a yyyy-mm-dd para ordenación cronológica perfecta en Firestore
@@ -192,7 +204,7 @@ const Eventos = () => {
     if (fechaDb && espacio && espacio !== 'Sin definir' && espacio !== 'Cafeteria') {
       const espacioOcupado = eventosReservados.some(ev => ev.fecha === fechaDb && ev.espacio === espacio);
       if (espacioOcupado) {
-        alert(`⚠️ ADVERTENCIA: El espacio "${espacio}" ya se encuentra ocupado/reservado para el día ${fecha}. Por favor selecciona otro espacio o cambia la fecha.`);
+        avisar(`⚠️ ADVERTENCIA: El espacio "${espacio}" ya se encuentra ocupado/reservado para el día ${fecha}. Por favor selecciona otro espacio o cambia la fecha.`);
         return;
       }
     }
@@ -299,10 +311,10 @@ const Eventos = () => {
       setNuevoExtraMontoForm('');
       
       setFormTab('cliente'); // Regresar a la primera pestaña
-      alert("¡Reservación agregada con éxito!");
+      avisar("¡Reservación agregada con éxito!");
     } catch (err) {
       console.error("Error creating reservation:", err);
-      alert("Error al conectar con la base de datos.");
+      avisar("Error al conectar con la base de datos.");
     }
   };
 
@@ -406,6 +418,15 @@ const Eventos = () => {
               title="Eventos con saldo pendiente y recordatorio por WhatsApp"
             >
               💬 Cobranza
+            </button>
+            <button
+              type="button"
+              className="neu-button"
+              style={{ padding: '12px 20px', fontSize: '1rem', fontWeight: 'bold', color: 'var(--accent-blue)', height: '46px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer' }}
+              onClick={() => setShowRecordatorios(true)}
+              title="Recordatorio y ficha PDF por WhatsApp de las fiestas de mañana"
+            >
+              📲 Recordatorios
             </button>
             <button
               type="button"
@@ -1411,11 +1432,11 @@ const Eventos = () => {
                           type="button"
                           onClick={() => {
                             if (!nuevoExtraConceptoForm.trim()) {
-                              alert("Por favor escribe un concepto para el extra.");
+                              avisar("Por favor escribe un concepto para el extra.");
                               return;
                             }
                             if (!nuevoExtraMontoForm || parseFloat(nuevoExtraMontoForm) <= 0) {
-                              alert("Por favor ingresa un monto válido mayor a 0.");
+                              avisar("Por favor ingresa un monto válido mayor a 0.");
                               return;
                             }
                             setExtrasForm([...extrasForm, { concepto: nuevoExtraConceptoForm.trim(), monto: parseFloat(nuevoExtraMontoForm) }]);
@@ -1498,7 +1519,7 @@ const Eventos = () => {
                             onClick={() => {
                               const val = parseFloat(tempPrecioBase);
                               if (tempPrecioBase.trim() === '' || isNaN(val) || val < 0) {
-                                alert("Por favor ingresa un precio manual válido mayor o igual a 0.");
+                                avisar("Por favor ingresa un precio manual válido mayor o igual a 0.");
                                 return;
                               }
                               setManualPrecioBase(tempPrecioBase.trim());
@@ -1831,6 +1852,15 @@ const Eventos = () => {
                                       >
                                         📄 PDF
                                       </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleContrato(ev)}
+                                        className="neu-button"
+                                        style={{ padding: '6px 12px', fontSize: '0.8rem', color: 'var(--accent-blue)', fontWeight: 'bold' }}
+                                        title="Contrato PROFECO lleno, para imprimir o guardar en PDF"
+                                      >
+                                        📜 Contrato
+                                      </button>
                                     </div>
                                   </div>
                                 </div>
@@ -1988,6 +2018,7 @@ const Eventos = () => {
             setShowCalendar(false);
           }}
           onPrintEvent={(ev) => handlePrintReservacion(ev)}
+          onContratoEvent={handleContrato}
         />
       )}
 
@@ -2004,10 +2035,15 @@ const Eventos = () => {
             setAbonosReservacion(ev);
           }}
           onPrintEvent={(ev) => handlePrintReservacion(ev)}
+          onContratoEvent={handleContrato}
         />
       )}
 
       {/* Modal de Búsqueda y Gestión de Eventos por Tipo de Paquete */}
+      {showRecordatorios && (
+        <RecordatoriosModal eventosReservados={eventosReservados} onClose={() => setShowRecordatorios(false)} />
+      )}
+
       {showCobranza && (
         <CobranzaModal
           eventosReservados={eventosReservados}
@@ -2029,6 +2065,7 @@ const Eventos = () => {
             setAbonosReservacion(ev);
           }}
           onPrintEvent={(ev) => handlePrintReservacion(ev)}
+          onContratoEvent={handleContrato}
         />
       )}
 

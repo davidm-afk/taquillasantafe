@@ -77,11 +77,14 @@ service cloud.firestore {
     match /configuracion/{id} {
       allow read: if esPersonal();
       allow write: if esAdmin()
-        || (id == 'inventario' && tieneRol(['Taquilla', 'Cafeteria']));
+        || (id == 'inventario' && tieneRol(['Taquilla', 'Cafeteria']))
+        || (id == 'plantillas' && tieneRol(['Eventos']));
     }
 
+    // Taquilla las lee (solo lectura) para contar en el aforo a los invitados de las fiestas en curso.
     match /reservaciones/{id} {
-      allow read, write: if tieneRol(['Admin', 'Eventos']);
+      allow read: if tieneRol(['Admin', 'Eventos', 'Taquilla']);
+      allow write: if tieneRol(['Admin', 'Eventos']);
     }
 
     match /cuentasAbiertas/{id} {

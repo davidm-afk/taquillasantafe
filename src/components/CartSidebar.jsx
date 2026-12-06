@@ -3,6 +3,7 @@ import { useCart, claveLinea } from '../context/CartContext';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import TicketResumen from './TicketResumen';
+import { confirmar } from '../utils/avisos';
 
 const CartSidebar = ({ onCheckout, titleColorClass = "text-gradient-blue", enableMultiCart = false }) => {
   const { 
@@ -55,8 +56,8 @@ const CartSidebar = ({ onCheckout, titleColorClass = "text-gradient-blue", enabl
     }
   };
 
-  const handleDeleteCart = (id, name) => {
-    if (window.confirm(`¿Seguro que quieres eliminar la cuenta "${name}"?`)) {
+  const handleDeleteCart = async (id, name) => {
+    if (await confirmar(`¿Seguro que quieres eliminar la cuenta "${name}"?`)) {
       deleteCart(id);
       if (expandedId === id) {
         setExpandedId(null);

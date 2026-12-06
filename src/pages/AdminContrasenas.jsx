@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { USUARIOS, validarContrasena, mensajeErrorAuth, enlaceKiosco } from '../data/usuarios';
 import { cambiarContrasenaDe, leerLlaveKiosco, generarEnlaceKiosco } from '../utils/usuarios';
 import CambiarContrasenaModal from '../components/CambiarContrasenaModal';
+import { confirmar } from '../utils/avisos';
 
 const NuevaContrasenaModal = ({ perfil, quien, onClose }) => {
   const [contrasena, setContrasena] = useState('');
@@ -63,7 +64,7 @@ const EnlaceKioscoModal = ({ perfil, quien, onClose }) => {
   const enlace = guardado?.llave ? enlaceKiosco(window.location.href, guardado.llave) : '';
 
   const generar = async () => {
-    if (guardado && !window.confirm('Se creará un enlace nuevo y el anterior dejará de funcionar: tendrás que ponerlo otra vez en las máquinas del kiosco. ¿Continuar?')) return;
+    if (guardado && !await confirmar('Se creará un enlace nuevo y el anterior dejará de funcionar: tendrás que ponerlo otra vez en las máquinas del kiosco. ¿Continuar?')) return;
     setGenerando(true); setError('');
     try {
       const llave = await generarEnlaceKiosco(perfil, quien);

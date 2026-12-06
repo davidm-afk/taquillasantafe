@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useProductos } from '../context/ProductosContext';
 import { ArrowUp, ArrowDown, ArrowUpToLine, ArrowDownToLine, Save, X, Sparkles, Check, GripVertical } from 'lucide-react';
+import { avisar } from '../utils/avisos';
 
 const OrdenarPaquetesModal = ({ isOpen, onClose }) => {
   const { productos, reordenarProductos } = useProductos();
@@ -150,7 +151,7 @@ const OrdenarPaquetesModal = ({ isOpen, onClose }) => {
       }, 700);
     } catch (err) {
       console.error("Error al guardar el orden de paquetes:", err);
-      alert("Hubo un error al guardar el orden. Por favor intenta de nuevo.");
+      avisar("Hubo un error al guardar el orden. Por favor intenta de nuevo.");
     } finally {
       setSaving(false);
     }
