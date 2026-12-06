@@ -16,6 +16,9 @@ export const claveConcepto = (nombre) => String(nombre || '')
   .trim().replace(/\s+/g, ' ').toLowerCase()
   .normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+// En la tabla, las SkySocks de todas las tallas van en un solo renglón ("SkySocks (S)" -> "SkySocks").
+export const conceptoDeTabla = (nombre) => (/^\s*sky\s*socks?\b/i.test(String(nombre || '')) ? 'SkySocks' : nombre);
+
 const desdeTexto = (texto) => {
   if (!texto || /^Ningun[ao]$/i.test(texto.trim())) return [];
   return texto.split(' | ').map(item => {
@@ -63,8 +66,9 @@ export const tablaConceptos = (ventas = []) => {
       ajustes.ventas.push(v.id);
     }
     conceptos.forEach(c => {
-      const k = claveConcepto(c.nombre);
-      const g = grupos.get(k) || { concepto: c.nombre, cantidad: 0, total: 0, precios: new Set(), ventas: new Set() };
+      const nombre = conceptoDeTabla(c.nombre);
+      const k = claveConcepto(nombre);
+      const g = grupos.get(k) || { concepto: nombre, cantidad: 0, total: 0, precios: new Set(), ventas: new Set() };
       g.cantidad += c.qty;
       g.total += c.total;
       g.precios.add(redondear(c.precio));

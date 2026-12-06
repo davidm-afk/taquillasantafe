@@ -52,3 +52,16 @@ test('ventas antiguas sin carrito: se leen del texto; combos se agrupan por comb
   const combo = { cart: [{ nombre: 'Combo Hamburguesa (Sprite)', originalName: 'Combo Hamburguesa', drinkOption: 'Sprite', precio: 189, qty: 1 }] };
   assert.equal(conceptosDeVenta(combo)[0].nombre, 'Combo Hamburguesa');
 });
+
+test('SkySocks de todas las tallas en un solo renglón (el detalle conserva la talla)', () => {
+  const ventas = [
+    { id: 'a', total: 118, cart: [{ nombre: 'SkySocks (S)', precio: 59, qty: 2 }] },
+    { id: 'b', total: 59, cart: [{ nombre: 'SKYSOCKS (L)', precio: 59, qty: 1 }] },
+    { id: 'c', total: 59, adicionales: '1x SkySocks (XL) ($59)' },
+  ];
+  const t = tablaConceptos(ventas);
+  assert.equal(t.filas.length, 1);
+  assert.deepEqual([t.filas[0].concepto, t.filas[0].cantidad, t.filas[0].precioIndividual, t.filas[0].total], ['SkySocks', 4, 59, 236]);
+  assert.deepEqual(t.filas[0].ventas, ['a', 'b', 'c']);
+  assert.equal(detalleDeVenta(ventas[0]), '2x SkySocks (S)');
+});

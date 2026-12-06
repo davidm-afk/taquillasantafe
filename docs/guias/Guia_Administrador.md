@@ -105,7 +105,7 @@ En **Taquilla** y **Cafetería**, debajo de las cajas, la tabla **Ventas por con
 
 | Columna | Qué es |
 |---|---|
-| **Concepto** | El producto o entrada. Se juntan aunque estén escritos distinto (`Locker` y `LOCKER` son uno). |
+| **Concepto** | El producto o entrada. Se juntan aunque estén escritos distinto (`Locker` y `LOCKER` son uno). Las **SkySocks** de todas las tallas van en un solo renglón. |
 | **Cantidad** | Piezas vendidas. |
 | **Precio individual** | Precio de una pieza. Queda vacío si se vendió a precios distintos (por ejemplo, un locker a $50 y otro a $80). |
 | **Total** | Lo cobrado por ese concepto. |
