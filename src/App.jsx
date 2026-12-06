@@ -12,6 +12,7 @@ import AdminInventario from './pages/AdminInventario';
 import Eventos from './pages/Eventos';
 import Inventario from './pages/Inventario';
 import Waiver from './pages/Waiver';
+import Kiosco from './pages/Kiosco';
 import AdminContrasenas from './pages/AdminContrasenas';
 import AdminWaivers from './pages/AdminWaivers';
 import AdminMetricas from './pages/AdminMetricas';
@@ -38,6 +39,7 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
+      <Route path="/kiosco" element={<Kiosco />} />
       <Route path="/taquilla" element={<ProtectedRoute allowedRoles={['Taquilla']}><PosTaquilla /></ProtectedRoute>} />
       <Route path="/cafeteria" element={<ProtectedRoute allowedRoles={['Cafeteria']}><CuentasCompartidasProvider area="Cafeteria"><PosCafeteria /></CuentasCompartidasProvider></ProtectedRoute>} />
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDashboard /></ProtectedRoute>} />

@@ -273,8 +273,33 @@ Reglas que aplica Taquilla:
 
 Las contraseñas **ya no están escritas en el sistema**: solo las conoce quien las usa, y solo Admin las cambia.
 
-- **Cambiar contraseña** de Taquilla, Cafetería, Eventos o Waiver: escribe la nueva dos veces (mínimo 8 caracteres). Las cajas que tenían la sesión abierta con ese usuario **piden la contraseña nueva**.
+- **Cambiar contraseña** de Taquilla, Cafetería o Eventos: escribe la nueva dos veces (mínimo 8 caracteres). Las cajas que tenían la sesión abierta con ese usuario **piden la contraseña nueva**.
 - **Tu propia contraseña (Admin):** pide la actual y la nueva.
+- **Waiver** no usa una contraseña que alguien escriba: usa el **🔗 Enlace del kiosco** (abajo).
+
+> **Guarda las contraseñas en un lugar seguro.** Si se pierde la de Admin, solo se recupera desde la computadora del sistema con la llave del proyecto de Firebase (`npm run restablecer-contrasenas`, ver README).
+
+### Enlace del kiosco (máquinas de responsiva)
+
+Las máquinas del kiosco entran solas, sin contraseña, con un enlace especial:
+
+1. Admin › 🔑 Contraseñas › Waiver › **🔗 Enlace del kiosco** › **Generar enlace** › **Copiar enlace**.
+2. En cada máquina del kiosco, crea un acceso directo que abra el navegador en modo kiosco (pantalla completa, sin barras) con ese enlace:
+   - Clic derecho en el escritorio › **Nuevo › Acceso directo**.
+   - En la ubicación escribe la ruta del navegador, `--kiosk` y el enlace entre comillas. Por ejemplo:
+     `"C:Program FilesGoogleChromeApplicationchrome.exe" --kiosk "https://szsantafe.vercel.app/#/kiosco?llave=…"`
+     (la ruta del navegador se ve con clic derecho en su ícono › Propiedades › Destino; en Windows XP usa la de Supermium).
+   - Nómbralo "Kiosco Sky Zone".
+3. Para que abra al encender, copia ese acceso directo a la carpeta de **Inicio** de Windows:
+   - Windows 10/11: tecla Windows + R, escribe `shell:startup` y pega ahí el acceso directo.
+   - Windows XP: Inicio › Todos los programas › clic derecho en **Inicio** › Abrir, y pega ahí el acceso directo.
+4. Para que no pida contraseña de Windows al encender, la cuenta de Windows de esa máquina debe entrar sola (sin contraseña o con inicio de sesión automático).
+
+Al encender, la máquina abre el kiosco y entra sola; si todavía no hay internet, espera y reintenta cada 10 segundos.
+
+- Para salir del modo kiosco: tocar el logo 5 veces (cierra la sesión) y luego **Alt + F4** para cerrar el navegador.
+- **Generar enlace nuevo** invalida el anterior: úsalo si el enlace se filtró, y vuelve a ponerlo en las máquinas.
+- Si una máquina muestra "El enlace del kiosco ya no es válido", es que se generó uno nuevo: actualiza su acceso directo.
 
 Cuándo cambiarlas:
 

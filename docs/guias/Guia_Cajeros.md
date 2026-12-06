@@ -199,6 +199,7 @@ El cliente pasa a Taquilla, donde ya aparece en la columna **Clientes registrado
 - **✕ Cancelar registro** (arriba a la derecha) borra lo capturado.
 - Si alguien deja el registro a medias, se borra solo a los 3 minutos.
 - Para salir del modo kiosco: toca el **logo 5 veces seguidas** y confirma.
+- Al encender, las máquinas del kiosco entran solas, sin contraseña. Si muestran "El enlace del kiosco ya no es válido", avisa a Administración.
 
 ---
 

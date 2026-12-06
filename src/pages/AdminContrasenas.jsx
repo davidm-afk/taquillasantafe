@@ -6,8 +6,8 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { ArrowLeft } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
-import { USUARIOS, validarContrasena, mensajeErrorAuth } from '../data/usuarios';
-import { cambiarContrasenaDe } from '../utils/usuarios';
+import { USUARIOS, validarContrasena, mensajeErrorAuth, enlaceKiosco } from '../data/usuarios';
+import { cambiarContrasenaDe, leerLlaveKiosco, generarEnlaceKiosco } from '../utils/usuarios';
 import CambiarContrasenaModal from '../components/CambiarContrasenaModal';
 
 const NuevaContrasenaModal = ({ perfil, quien, onClose }) => {
@@ -52,6 +52,58 @@ const NuevaContrasenaModal = ({ perfil, quien, onClose }) => {
   );
 };
 
+// El kiosco entra solo con este enlace (lleva la contraseña de Waiver). Admin lo ve, lo copia
+// y lo cambia; al cambiarlo, el anterior deja de funcionar.
+const EnlaceKioscoModal = ({ perfil, quien, onClose }) => {
+  const [guardado, setGuardado] = useState(undefined);
+  const [error, setError] = useState('');
+  const [copiado, setCopiado] = useState(false);
+  const [generando, setGenerando] = useState(false);
+  useEffect(() => { leerLlaveKiosco().then(setGuardado).catch(err => { console.error(err); setGuardado(null); }); }, []);
+  const enlace = guardado?.llave ? enlaceKiosco(window.location.href, guardado.llave) : '';
+
+  const generar = async () => {
+    if (guardado && !window.confirm('Se creará un enlace nuevo y el anterior dejará de funcionar: tendrás que ponerlo otra vez en las máquinas del kiosco. ¿Continuar?')) return;
+    setGenerando(true); setError('');
+    try {
+      const llave = await generarEnlaceKiosco(perfil, quien);
+      setGuardado({ llave, creado: Date.now(), creadoPor: quien?.nombre || '' });
+    } catch (e) { console.error(e); setError(mensajeErrorAuth(e.code)); }
+    setGenerando(false);
+  };
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(enlace); setCopiado(true); } catch { setCopiado(false); }
+  };
+
+  return (
+    <div className="modal-overlay" style={{ zIndex: 3000 }}>
+      <div className="neu-box animate-fade-in" style={{ padding: 28, maxWidth: 640, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h3 className="text-gradient-blue" style={{ margin: 0 }}>🔗 Enlace del kiosco</h3>
+        <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+          Las máquinas del kiosco abren este enlace al encender y entran solas como Waiver, sin escribir contraseña.
+          Ponlo en el arranque de cada máquina (ver la Guía del administrador). Solo sirve para registrar responsivas.
+        </p>
+        {guardado === undefined && <p>Cargando...</p>}
+        {guardado === null && <p style={{ fontWeight: 'bold' }}>Todavía no hay enlace. Genera uno.</p>}
+        {enlace && (
+          <>
+            <textarea readOnly className="neu-input" value={enlace} onFocus={(e) => e.target.select()} style={{ width: '100%', minHeight: 70, fontFamily: 'monospace', fontSize: '0.85rem' }} />
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Creado el {new Date(guardado.creado).toLocaleString('es-MX')}{guardado.creadoPor ? ` por ${guardado.creadoPor}` : ''}.</div>
+          </>
+        )}
+        {error && <p style={{ color: 'var(--accent-danger)', margin: 0 }}>{error}</p>}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button className="neu-button" onClick={onClose} style={{ padding: '10px 16px' }}>Cerrar</button>
+          <button className="neu-button" onClick={generar} disabled={generando || guardado === undefined} style={{ padding: '10px 16px', color: 'var(--accent-orange)' }}>
+            {generando ? 'Generando...' : guardado ? 'Generar enlace nuevo' : 'Generar enlace'}
+          </button>
+          {enlace && <button className="neu-button" onClick={copiar} style={{ padding: '10px 16px', color: 'var(--accent-success)', fontWeight: 'bold' }}>{copiado ? '✓ Copiado' : 'Copiar enlace'}</button>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AdminContrasenas = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -60,6 +112,7 @@ const AdminContrasenas = () => {
   const [aviso, setAviso] = useState('');
   const [cambiarDe, setCambiarDe] = useState(null);
   const [cambiarMia, setCambiarMia] = useState(false);
+  const [enlaceDe, setEnlaceDe] = useState(null);
 
   useEffect(() => onSnapshot(collection(db, 'usuarios'),
     (snap) => setPerfiles(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
@@ -96,7 +149,13 @@ const AdminContrasenas = () => {
                       : 'Sin crear (ver README: npm run crear-usuarios)'}
                   </td>
                   <td style={{ ...celda, textAlign: 'right' }}>
-                    {perfil && (
+                    {perfil && u.rol === 'Waiver' && (
+                      <button className="neu-button" onClick={() => setEnlaceDe(perfil)}
+                        style={{ padding: '8px 14px', color: 'var(--accent-orange)' }}>
+                        🔗 Enlace del kiosco
+                      </button>
+                    )}
+                    {perfil && u.rol !== 'Waiver' && (
                       <button className="neu-button" onClick={() => (esYo ? setCambiarMia(true) : setCambiarDe(perfil))}
                         style={{ padding: '8px 14px', color: 'var(--accent-blue)' }}>
                         Cambiar contraseña
@@ -115,6 +174,7 @@ const AdminContrasenas = () => {
           onClose={(ok) => { if (ok) setAviso(`Contraseña de ${cambiarDe.nombre} cambiada.`); setCambiarDe(null); }} />
       )}
       {cambiarMia && <CambiarContrasenaModal onClose={() => setCambiarMia(false)} />}
+      {enlaceDe && <EnlaceKioscoModal perfil={enlaceDe} quien={quien} onClose={() => setEnlaceDe(null)} />}
     </div>
   );
 };

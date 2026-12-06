@@ -137,6 +137,11 @@ service cloud.firestore {
       allow update, delete: if esAdmin();
     }
 
+    // Llave del enlace del kiosco (es la contraseña del usuario Waiver): solo Admin.
+    match /secretos/{id} {
+      allow read, write: if esAdmin();
+    }
+
     // Cualquier otra colección: nadie.
     match /{documento=**} {
       allow read, write: if false;

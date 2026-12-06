@@ -1,7 +1,7 @@
 // Pruebas de los usuarios por área (src/data/usuarios.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { USUARIOS, ROLES, normalizarUsuario, validarContrasena, correoDeCuenta, rutaDeRol, esPersonal, mensajeErrorAuth } from '../src/data/usuarios.js';
+import { USUARIOS, ROLES, normalizarUsuario, validarContrasena, correoDeCuenta, rutaDeRol, esPersonal, mensajeErrorAuth, generarLlaveKiosco, enlaceKiosco, LARGO_LLAVE_KIOSCO } from '../src/data/usuarios.js';
 
 test('usuarios: los mismos 5 de siempre, uno por área, sin contraseñas en el código', () => {
   assert.deepEqual(USUARIOS.map(u => u.nombre), ['Taquilla', 'Cafeteria', 'Eventos', 'Admin', 'Waiver']);
@@ -22,4 +22,13 @@ test('contraseñas y cuentas', () => {
   assert.ok(!esPersonal({ rol: 'Waiver' }));
   assert.ok(!esPersonal(null));
   assert.equal(mensajeErrorAuth('auth/invalid-credential'), 'Contraseña incorrecta.');
+});
+
+test('enlace del kiosco: llave larga sin caracteres confusos y enlace a #/kiosco', () => {
+  const llave = generarLlaveKiosco();
+  assert.equal(llave.length, LARGO_LLAVE_KIOSCO);
+  assert.match(llave, /^[A-HJ-NP-Za-km-z2-9]+$/);
+  assert.notEqual(generarLlaveKiosco(), llave);
+  assert.equal(validarContrasena(llave), '', 'sirve como contraseña');
+  assert.equal(enlaceKiosco('https://szsantafe.vercel.app/#/admin/contrasenas', 'Abc23'), 'https://szsantafe.vercel.app/#/kiosco?llave=Abc23');
 });

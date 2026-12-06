@@ -79,3 +79,15 @@ export const mensajeErrorAuth = (codigo) => {
       return 'No se pudo completar. Intenta de nuevo.';
   }
 };
+
+// ── Enlace del kiosco de responsiva ──
+// Las máquinas del kiosco entran solas con un enlace que lleva la contraseña del usuario Waiver
+// (una llave larga que genera Admin). Así nadie escribe contraseñas en el kiosco y, si el enlace
+// se filtra, solo permite registrar responsivas; Admin lo cambia y el anterior deja de servir.
+export const LARGO_LLAVE_KIOSCO = 24;
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+
+export const generarLlaveKiosco = (aleatorio = (n) => crypto.getRandomValues(new Uint32Array(n))) =>
+  Array.from(aleatorio(LARGO_LLAVE_KIOSCO), (x) => ALFABETO[x % ALFABETO.length]).join('');
+
+export const enlaceKiosco = (base, llave) => `${String(base).split('#')[0]}#/kiosco?llave=${encodeURIComponent(llave)}`;

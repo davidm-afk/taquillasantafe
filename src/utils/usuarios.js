@@ -14,9 +14,9 @@ import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   EmailAuthProvider, reauthenticateWithCredential, updatePassword,
 } from 'firebase/auth';
-import { doc, getDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore';
 import { auth, db, obtenerAuthAltas, obtenerDbAltas } from '../config/firebase';
-import { correoDeCuenta, normalizarUsuario } from '../data/usuarios';
+import { correoDeCuenta, normalizarUsuario, generarLlaveKiosco } from '../data/usuarios';
 
 const errorCon = (code) => Object.assign(new Error(code), { code });
 
@@ -80,4 +80,18 @@ export const cambiarMiContrasena = async (actual, nueva) => {
   if (!u) throw errorCon('auth/requires-recent-login');
   await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, actual));
   await updatePassword(u, nueva);
+};
+
+// Enlace del kiosco: llave nueva = contraseña nueva del usuario Waiver. Se guarda en
+// secretos/kiosco (solo Admin lo lee) para poder copiar el enlace otra vez.
+export const leerLlaveKiosco = async () => {
+  const snap = await getDoc(doc(db, 'secretos', 'kiosco'));
+  return snap.exists() ? snap.data() : null;
+};
+
+export const generarEnlaceKiosco = async (perfilWaiver, quien) => {
+  const llave = generarLlaveKiosco();
+  await cambiarContrasenaDe(perfilWaiver, llave, quien);
+  await setDoc(doc(db, 'secretos', 'kiosco'), { llave, creado: Date.now(), creadoPor: quien?.nombre || '' });
+  return llave;
 };
