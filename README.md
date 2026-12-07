@@ -107,12 +107,12 @@ Con el parque cerrado:
 3. `npm run crear-usuarios -- --ambiente produccion --confirmo-produccion` (pide la contraseña de
    cada uno de los 5 usuarios; antes de publicar las reglas).
 4. Unir `develop` a `main` y subir `main` (Vercel publica solo).
-3. Si el lanzamiento incluye el precio congelado de eventos y todavía no se ha hecho:
+5. Si el lanzamiento incluye el precio congelado de eventos y todavía no se ha hecho:
    `npm run congelar-precios -- --ambiente produccion --aplicar --confirmo-produccion`
    (antes, sin `--aplicar`, confirma que ningún total cambia).
-5. Recargar todas las cajas con Ctrl+F5, verificar el número de versión y entrar en cada una con
+6. Recargar todas las cajas con Ctrl+F5, verificar el número de versión y entrar en cada una con
    su usuario y la contraseña nueva. Hacer una venta de prueba.
-6. Ya con todas las cajas en la versión nueva: publicar `firestore.rules` en la consola de Firebase
+7. Ya con todas las cajas en la versión nueva: publicar `firestore.rules` en la consola de Firebase
    de producción (Firestore Database › Reglas) y repetir la venta de prueba.
 
 Para regresar a la versión anterior: en Vercel, *Instant Rollback* del despliegue previo.

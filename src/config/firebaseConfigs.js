@@ -3,7 +3,7 @@
 
 // Base REAL que usa el negocio (https://szsantafe.vercel.app). No cambiar.
 export const produccion = {
-  apiKey: "AIzaSyC71rlO_jsy9NYFF9AvJ52Xl69xUmzWOno",
+  apiKey: "AIzaSyC7lrlO_jsy9NYFF9AvJ52Xl69xUmzWOno",
   authDomain: "sky-zone-pos.firebaseapp.com",
   projectId: "sky-zone-pos",
   storageBucket: "sky-zone-pos.firebasestorage.app",
