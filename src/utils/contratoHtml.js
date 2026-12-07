@@ -176,7 +176,10 @@ export const htmlContrato = (d, logo) => {
   html { background: #e5e7eb; }
   body { margin: 0; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; }
   .barra { position: sticky; top: 0; z-index: 2; background: #0e2a3a; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; font: 14px Arial, sans-serif; }
-  .barra button { font-size: 15px; padding: 9px 16px; border: 0; border-radius: 8px; cursor: pointer; font-weight: bold; background: #22c55e; color: #fff; }
+  .barra button { white-space: nowrap; flex-shrink: 0; font-size: 15px; padding: 9px 16px; border: 0; border-radius: 8px; cursor: pointer; font-weight: bold; background: #22c55e; color: #fff; }
+  .barra button.editar { background: #f59e0b; }
+  .barra button.editar.activo { background: #0284c7; }
+  .hoja[contenteditable="true"] { outline: 3px dashed #f59e0b; outline-offset: 6px; cursor: text; }
   .hoja { width: 612pt; box-sizing: border-box; padding: 70.85pt 85.05pt; margin: 18px auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
   p { margin: 0; white-space: pre-wrap; orphans: 2; widows: 2; }
   .num { display: inline-block; text-indent: 0; }
@@ -190,14 +193,33 @@ export const htmlContrato = (d, logo) => {
   @media print {
     html { background: none; }
     .barra { display: none; }
+    .hoja[contenteditable="true"] { outline: none; }
     .hoja { width: auto; padding: 0 0 0 25.05pt; margin: 0; box-shadow: none; }
   }
 </style></head>
 <body>
 <div class="barra">
+  <button class="editar" id="editar" onclick="alternarEdicion()">✏️ Editar</button>
   <button onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button>
-  <span>Tamaño <b>Carta</b>, márgenes <b>Predeterminados</b> y sin "Encabezados y pies de página".</span>
+  <span id="ayuda">Tamaño <b>Carta</b>, márgenes <b>Predeterminados</b> y sin "Encabezados y pies de página".</span>
 </div>
+<script>
+  // Editar: el contrato se puede corregir a mano antes de imprimirlo (los cambios no se guardan
+  // en el sistema; solo quedan en esta ventana y en el PDF que se imprima).
+  function alternarEdicion() {
+    var hoja = document.querySelector('.hoja');
+    var boton = document.getElementById('editar');
+    var ayuda = document.getElementById('ayuda');
+    var editando = hoja.getAttribute('contenteditable') !== 'true';
+    hoja.setAttribute('contenteditable', editando ? 'true' : 'false');
+    boton.textContent = editando ? '✅ Terminar edición' : '✏️ Editar';
+    boton.classList.toggle('activo', editando);
+    ayuda.innerHTML = editando
+      ? 'Haz clic en cualquier parte del contrato y escribe. Los cambios <b>no se guardan</b> en el sistema: imprime o guarda el PDF antes de cerrar esta ventana.'
+      : 'Tamaño <b>Carta</b>, márgenes <b>Predeterminados</b> y sin "Encabezados y pies de página".';
+    if (editando) hoja.focus();
+  }
+</script>
 <div class="hoja">
 ${cuerpo}
 </div>
