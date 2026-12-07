@@ -16,7 +16,7 @@ const CATEGORIAS = {
   'Bebidas': [
     "Coca Cola Original", "Coca Cola Zero", "Coca Cola Light", "Sprite", "Mundet", "Fresca",
     "Fanta", "Delaware Punch", "Fuze Tea", "Powerade sabores", "Jugo del Valle", "Garrafon 19 lt",
-    "Agua Ciel 600 ml", "Agua Ciel 350 ml", "Topo chico"
+    "Agua Ciel 600 ml", "Agua Ciel 350 ml", "Agua Ciel 1 lt", "Topo chico"
   ],
   'Dulces y Salsas': [
     "Gomita Mango Enchilada", "Gomita pandita", "Gomita frituta", "Gomita lombriz",
@@ -44,7 +44,7 @@ export const INSUMOS = [
   "Frozen Cookies And Cream", "Frozen Ositos", "Frozen Algodón De Azúcar",
   "Coca Cola Original", "Coca Cola Zero", "Coca Cola Light", "Sprite", "Mundet", "Fresca",
   "Fanta", "Delaware Punch", "Fuze Tea", "Powerade sabores", "Jugo del Valle", "Garrafon 19 lt",
-  "Agua Ciel 600 ml", "Agua Ciel 350 ml", "Topo chico", "salsa valentina", "salsa maggi", "salsa chamoy",
+  "Agua Ciel 600 ml", "Agua Ciel 350 ml", "Agua Ciel 1 lt", "Topo chico", "salsa valentina", "salsa maggi", "salsa chamoy",
   "Aceite", "Gomita Mango Enchilada", "Gomita pandita", "Gomita frituta", "Gomita lombriz",
   "Gomita lombriz azucarada", "Gomita lombriz enchilada", "Cacahuate enchilado",
   "Cacahuate salado", "Cacahuate japones", "Miguelito", "Plato para Pizza", "Plato Pastelero",
@@ -140,6 +140,7 @@ export const RECETAS_DEFECTO = {
   'Powerade': [{ insumo: 'Powerade sabores', qty: 1 }],
   'Agua': [{ insumo: 'Agua Ciel 600 ml', qty: 1 }],
   'Agua chica': [{ insumo: 'Agua Ciel 350 ml', qty: 1 }],
+  'Agua 1 litro': [{ insumo: 'Agua Ciel 1 lt', qty: 1 }],
   'Agua de sabor': [{ insumo: 'Vaso desechable 1Lt', qty: 1 }],
   'Garrafon Agua Simple': [{ insumo: 'Garrafon 19 lt', qty: 1 }],
   'Garrafon Agua Sabor': [{ insumo: 'Garrafon 19 lt', qty: 1 }],
