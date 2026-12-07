@@ -50,8 +50,6 @@ export const validarAdulto = (a, hoy = new Date()) => {
   else if (edad(nac, hoy) < 18) errores.nacimiento = 'Debes ser mayor de edad para firmar. Pide a un adulto que haga el registro.';
   if (!GENEROS.includes(a.genero)) errores.genero = 'Elige una opción.';
   if (!correoValido(a.correo)) errores.correo = 'Escribe un correo válido (ejemplo@correo.com).';
-  const cp = String(a.cp || '').replace(/\D/g, '');
-  if (cp.length !== 5) errores.cp = 'El código postal tiene 5 números.';
   const cel = String(a.celular || '').replace(/\D/g, '');
   if (cel.length !== 10) errores.celular = 'El celular tiene 10 números.';
   return {
@@ -63,7 +61,7 @@ export const validarAdulto = (a, hoy = new Date()) => {
       edad: nac ? edad(nac, hoy) : null,
       genero: GENEROS.includes(a.genero) ? a.genero : '',
       correo: String(a.correo || '').trim().toLowerCase(),
-      cp, celular: cel,
+      celular: cel,
     },
   };
 };

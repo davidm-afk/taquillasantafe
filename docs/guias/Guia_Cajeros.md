@@ -180,7 +180,7 @@ El cliente toca **"Toca aquí para comenzar"**.
 ![Datos del adulto](img/14-kiosco-datos.png)
 
 - Nombre, primer apellido, segundo apellido (opcional) y fecha de nacimiento (DD/MM/AAAA). **Debe ser mayor de edad.**
-- Correo, código postal (5 números) y celular (10 números).
+- Correo y celular (10 números).
 - **Género:** Femenino, Masculino o Prefiero no decir.
 - Se toca cada campo para escribir en él. **Siguiente →** pasa al siguiente campo; **Borrar** quita la última letra.
 - Si falta algo, el campo se marca en rojo con lo que hay que corregir.

@@ -19,7 +19,6 @@ const CAMPOS_ADULTO = [
   { id: 'apellido2', etiqueta: 'Segundo apellido (opcional)', modo: 'texto' },
   { id: 'nacimiento', etiqueta: 'Fecha de nacimiento (DD/MM/AAAA)', modo: 'numero', fecha: true },
   { id: 'correo', etiqueta: 'Correo electrónico', modo: 'correo' },
-  { id: 'cp', etiqueta: 'Código postal', modo: 'numero', max: 5 },
   { id: 'celular', etiqueta: 'Celular (10 dígitos)', modo: 'numero', max: 10 },
 ];
 const CAMPOS_MENOR = [
@@ -28,7 +27,7 @@ const CAMPOS_MENOR = [
   { id: 'apellido2', etiqueta: 'Apellido materno', modo: 'texto' },
   { id: 'nacimiento', etiqueta: 'Fecha de nacimiento (DD/MM/AAAA)', modo: 'numero', fecha: true },
 ];
-const ADULTO_VACIO = { nombre: '', apellido1: '', apellido2: '', nacimiento: '', genero: '', correo: '', cp: '', celular: '' };
+const ADULTO_VACIO = { nombre: '', apellido1: '', apellido2: '', nacimiento: '', genero: '', correo: '', celular: '' };
 const MENOR_VACIO = { nombre: '', apellido1: '', apellido2: '', nacimiento: '' };
 const INACTIVIDAD_MS = 3 * 60 * 1000; // si nadie toca la pantalla en 3 min, se borra lo capturado
 const AVANCE_LISTO_MS = 10 * 1000;

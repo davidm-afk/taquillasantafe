@@ -5,7 +5,7 @@ import { parsearFecha, formatearFechaEscrita, edad, validarAdulto, validarMenor 
 import { RESPONSIVA, lineaCierre } from '../src/data/responsiva.js';
 
 const hoy = new Date(2026, 11, 3);
-const adultoOk = { nombre: ' Ana  ', apellido1: 'Pérez', apellido2: 'López', nacimiento: '15/06/1990', genero: 'Femenino', correo: 'Ana@Correo.com ', cp: '01210', celular: '55 1234 5678' };
+const adultoOk = { nombre: ' Ana  ', apellido1: 'Pérez', apellido2: 'López', nacimiento: '15/06/1990', genero: 'Femenino', correo: 'Ana@Correo.com ', celular: '55 1234 5678' };
 
 test('fechas: formato al escribir, fechas imposibles y edad', () => {
   assert.equal(formatearFechaEscrita('01012000'), '01/01/2000');
@@ -26,8 +26,8 @@ test('adulto válido: datos limpios', () => {
 
 test('adulto: menor de edad no puede firmar y los datos se validan', () => {
   assert.ok(validarAdulto({ ...adultoOk, nacimiento: '04/12/2008' }, hoy).errores.nacimiento.includes('mayor de edad'));
-  const { errores } = validarAdulto({ nombre: '', apellido1: '', nacimiento: '', correo: 'x', cp: '123', celular: '555' }, hoy);
-  assert.deepEqual(Object.keys(errores).sort(), ['apellido1', 'celular', 'correo', 'cp', 'genero', 'nacimiento', 'nombre']);
+  const { errores } = validarAdulto({ nombre: '', apellido1: '', nacimiento: '', correo: 'x', celular: '555' }, hoy);
+  assert.deepEqual(Object.keys(errores).sort(), ['apellido1', 'celular', 'correo', 'genero', 'nacimiento', 'nombre']);
   // segundo apellido es opcional
   assert.deepEqual(validarAdulto({ ...adultoOk, apellido2: '' }, hoy).errores, {});
 });

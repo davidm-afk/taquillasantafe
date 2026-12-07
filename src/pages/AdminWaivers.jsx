@@ -124,11 +124,11 @@ const AdminWaivers = () => {
     + (w.menores || []).filter(m => cumpleEnMes(m.nacimiento, mesActual)).length, 0);
 
   const exportar = () => {
-    const encabezado = ['Responsable', 'Fecha nacimiento', 'Edad', 'Género', 'Correo', 'Teléfono', 'C.P.', 'Fecha registro', 'Menor', 'Fecha nacimiento menor', 'Edad menor', 'Visitas'];
+    const encabezado = ['Responsable', 'Fecha nacimiento', 'Edad', 'Género', 'Correo', 'Teléfono', 'Fecha registro', 'Menor', 'Fecha nacimiento menor', 'Edad menor', 'Visitas'];
     const filas = [encabezado];
     visibles.forEach(w => {
       const a = w.adulto || {};
-      const base = [a.nombreCompleto, fechaCorta(a.nacimiento), edadDesdeISO(a.nacimiento), a.genero, a.correo, a.celular, a.cp, fechaHora(w.timestamp)];
+      const base = [a.nombreCompleto, fechaCorta(a.nacimiento), edadDesdeISO(a.nacimiento), a.genero, a.correo, a.celular, fechaHora(w.timestamp)];
       const menores = w.menores?.length ? w.menores : [null];
       menores.forEach(m => filas.push([...base, m?.nombreCompleto || '', m ? fechaCorta(m.nacimiento) : '', m ? edadDesdeISO(m.nacimiento) : '', w.visitas || 0]));
     });
@@ -208,7 +208,7 @@ const AdminWaivers = () => {
         <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 1250 }}>
           <thead>
             <tr>
-              <th colSpan={12} style={{ ...td, textAlign: 'left', fontSize: '1.1rem', fontWeight: 'normal', borderBottom: '2px solid #217346' }}>
+              <th colSpan={11} style={{ ...td, textAlign: 'left', fontSize: '1.1rem', fontWeight: 'normal', borderBottom: '2px solid #217346' }}>
                 CONCENTRADO DE REGISTROS WAIVER
                 <span style={{ fontSize: '0.8rem', color: '#555', marginLeft: 12 }}>
                   {soloCumple ? `Cumpleaños de ${MESES[mesActual - 1]}` : desde === hasta ? fechaCorta(desde) : `${fechaCorta(desde)} al ${fechaCorta(hasta)}`}
@@ -216,19 +216,19 @@ const AdminWaivers = () => {
               </th>
             </tr>
             <tr>
-              <th colSpan={8} style={{ ...th, background: '#7f7f7f' }}>👤 Responsable</th>
+              <th colSpan={7} style={{ ...th, background: '#7f7f7f' }}>👤 Responsable</th>
               <th colSpan={4} style={{ ...th, background: '#7f7f7f' }}>Menores</th>
             </tr>
             <tr>
-              {['Responsable', 'Fecha nacimiento', 'Edad', 'Género', 'Correo', 'Teléfono', 'C.P.', 'Fecha registro', 'Menor', 'Fecha nacimiento', 'Edad', 'Firma'].map((h, i) => (
+              {['Responsable', 'Fecha nacimiento', 'Edad', 'Género', 'Correo', 'Teléfono', 'Fecha registro', 'Menor', 'Fecha nacimiento', 'Edad', 'Firma'].map((h, i) => (
                 <th key={i} style={th}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {cargando && <tr><td colSpan={12} style={{ ...td, textAlign: 'center', padding: 20 }}>Cargando...</td></tr>}
+            {cargando && <tr><td colSpan={11} style={{ ...td, textAlign: 'center', padding: 20 }}>Cargando...</td></tr>}
             {!cargando && visibles.length === 0 && (
-              <tr><td colSpan={12} style={{ ...td, textAlign: 'center', padding: 20, color: '#555' }}>Sin registros en estas fechas</td></tr>
+              <tr><td colSpan={11} style={{ ...td, textAlign: 'center', padding: 20, color: '#555' }}>Sin registros en estas fechas</td></tr>
             )}
             {visibles.flatMap(w => {
               const a = w.adulto || {};
@@ -247,7 +247,6 @@ const AdminWaivers = () => {
                         <td rowSpan={span} style={td}>{a.genero || '—'}</td>
                         <td rowSpan={span} style={td}>{a.correo}</td>
                         <td rowSpan={span} style={td}>{a.celular}</td>
-                        <td rowSpan={span} style={td}>{a.cp}</td>
                         <td rowSpan={span} style={{ ...td, whiteSpace: 'nowrap' }}>{fechaHora(w.timestamp)}</td>
                       </>
                     )}
