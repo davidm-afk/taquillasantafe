@@ -59,6 +59,7 @@ const Eventos = () => {
   const [saltadores, setSaltadores] = useState('');
   const [paquete, setPaquete] = useState('Sin definir');
   const [customPaquete, setCustomPaquete] = useState(''); // Estado para paquete manual
+  const [precioSaltadorManual, setPrecioSaltadorManual] = useState(''); // Precio por saltador del paquete manual
   const [espacio, setEspacio] = useState('Sin definir'); // Espacio designado
   
   const [alimentos, setAlimentos] = useState([]);
@@ -250,6 +251,7 @@ const Eventos = () => {
       tamañoPastel: tamañoPastel,
       notasExtra: notasExtra,
       precioBaseManual: manualPrecioBase !== '' ? (parseFloat(manualPrecioBase) || 0) : null,
+      precioSaltadorManual: paquete === 'Otro (Elegir manualmente)' && precioSaltadorManual !== '' ? (parseFloat(precioSaltadorManual) || 0) : null,
       saltadoresExtra: parseInt(saltadoresExtra) || 0,
       precioSaltadorExtra: parseFloat(precioSaltadorExtra) || 0,
       timestamp: Date.now()
@@ -303,6 +305,7 @@ const Eventos = () => {
       setNuevaNota('');
       setIsEditingPrecioBase(false);
       setManualPrecioBase('');
+      setPrecioSaltadorManual('');
       setTempPrecioBase('');
       setSaltadoresExtra('');
       setPrecioSaltadorExtra('');
@@ -334,6 +337,7 @@ const Eventos = () => {
   const desgloseForm = calcularDesglose({
     paquete: paqueteFinalForm, fecha: getFechaCalculo(), saltadores, saltadoresExtra, precioSaltadorExtra,
     precioBaseManual: manualPrecioBase !== '' ? manualPrecioBase : null,
+    precioSaltadorManual: paquete === 'Otro (Elegir manualmente)' && precioSaltadorManual !== '' ? precioSaltadorManual : null,
     extras: extrasForm, decoracionTipo, decoracionMonto, pastel, tamañoPastel,
     adultosPaquete1, adultosPaquete21, adultosPaquete22, adultosPaquete3, adultosPaquete3Qty,
   }, catalogoEventos, preciosEventos);
@@ -834,6 +838,21 @@ const Eventos = () => {
                         style={{ marginTop: '5px' }}
                         required
                       />
+                      <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 'bold', display: 'block', marginTop: '10px' }}>💲 PRECIO POR SALTADOR</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Ej. 350"
+                        className="neu-input"
+                        value={precioSaltadorManual}
+                        onChange={(e) => setPrecioSaltadorManual(e.target.value)}
+                        style={{ marginTop: '5px' }}
+                        required
+                      />
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '5px 0 0 0' }}>
+                        El costo del paquete será este precio por el número de saltadores.
+                      </p>
                     </div>
                   )}
 

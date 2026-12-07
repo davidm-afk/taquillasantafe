@@ -327,9 +327,18 @@ const costoBaseConPrecio = (precio, tipoCobro, numSaltadores, extraJumpers, prec
 const tienePrecioManual = (ev) =>
   ev.precioBaseManual !== undefined && ev.precioBaseManual !== null && ev.precioBaseManual !== '';
 
+// Precio por saltador escrito a mano (opción "Nombre a elegir manualmente").
+export const PAQUETE_MANUAL = 'Otro (Elegir manualmente)';
+const tienePrecioSaltadorManual = (ev) =>
+  ev.precioSaltadorManual !== undefined && ev.precioSaltadorManual !== null && ev.precioSaltadorManual !== '';
+
 // Precio del paquete que aplica a una reservación: el congelado al venderla (si sigue con el
 // mismo paquete) o el del catálogo actual (eventos viejos o si se cambió de paquete).
 const infoPaqueteDeEvento = (ev, paquetesFirestore, precios) => {
+  // Paquete con nombre escrito a mano y precio por saltador escrito a mano.
+  if (tienePrecioSaltadorManual(ev)) {
+    return { precio: num(ev.precioSaltadorManual), tipoCobro: 'por_saltador', paqueteDb: null, congelado: false };
+  }
   const congelado = ev.preciosCongelados?.paquete;
   if (congelado && congelado.nombre === ev.paquete) {
     return {
@@ -392,7 +401,9 @@ export const calcularTotalVenta = (ev, paquetesFirestore = [], precios = PRECIOS
 // posterior en el catálogo no altere lo ya vendido.
 export const congelarPrecios = (ev, paquetesFirestore = [], precios = PRECIOS_DEFECTO) => {
   const p = combinarPrecios(precios);
-  const info = getInfoPaquete(ev.paquete, ev.fecha, paquetesFirestore, p);
+  const info = tienePrecioSaltadorManual(ev)
+    ? { precio: num(ev.precioSaltadorManual), tipoCobro: 'por_saltador', paqueteDb: null }
+    : getInfoPaquete(ev.paquete, ev.fecha, paquetesFirestore, p);
   return {
     paquete: {
       nombre: ev.paquete || '',

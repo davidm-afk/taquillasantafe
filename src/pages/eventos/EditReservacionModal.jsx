@@ -42,6 +42,10 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
     ? (reservacion.paquete || '')
     : '';
 
+  const [precioSaltadorManual, setPrecioSaltadorManual] = useState(
+    initialPaquete === 'Otro (Elegir manualmente)' && reservacion.precioSaltadorManual !== undefined && reservacion.precioSaltadorManual !== null
+      ? String(reservacion.precioSaltadorManual) : ''
+  );
   const [cliente, setCliente] = useState(reservacion.cliente || '');
   const [telefono, setTelefono] = useState(reservacion.telefono || '');
   const [email, setEmail] = useState(reservacion.email || '');
@@ -231,6 +235,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
         tamañoPastel: tamañoPastel,
         notasExtra: notasExtra,
         precioBaseManual: (manualPrecioBase !== '' && manualPrecioBase !== null && manualPrecioBase !== undefined) ? (parseFloat(manualPrecioBase) || 0) : null,
+        precioSaltadorManual: paquete === 'Otro (Elegir manualmente)' && precioSaltadorManual !== '' ? (parseFloat(precioSaltadorManual) || 0) : null,
         saltadoresExtra: parseInt(saltadoresExtra) || 0,
         precioSaltadorExtra: parseFloat(precioSaltadorExtra) || 0,
       };
@@ -283,6 +288,7 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
   const borradorModal = {
     paquete: paqueteFinalModal, fecha: getFechaCalculoModal(), saltadores, saltadoresExtra, precioSaltadorExtra,
     precioBaseManual: (manualPrecioBase !== '' && manualPrecioBase !== null && manualPrecioBase !== undefined) ? manualPrecioBase : null,
+    precioSaltadorManual: paquete === 'Otro (Elegir manualmente)' && precioSaltadorManual !== '' ? precioSaltadorManual : null,
     extras, decoracionTipo, decoracionMonto, pastel, tamañoPastel,
     adultosPaquete1, adultosPaquete21, adultosPaquete22, adultosPaquete3, adultosPaquete3Qty,
     preciosCongelados: reservacion.preciosCongelados,
@@ -543,6 +549,21 @@ const EditReservacionModal = ({ reservacion, eventosReservados, paquetesFirestor
                     style={{ marginTop: '5px' }}
                     required
                   />
+                  <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 'bold', display: 'block', marginTop: '10px' }}>💲 PRECIO POR SALTADOR</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Ej. 350"
+                    className="neu-input"
+                    value={precioSaltadorManual}
+                    onChange={(e) => setPrecioSaltadorManual(e.target.value)}
+                    style={{ marginTop: '5px' }}
+                    required
+                  />
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '5px 0 0 0' }}>
+                    El costo del paquete será este precio por el número de saltadores.
+                  </p>
                 </div>
               )}
             </div>

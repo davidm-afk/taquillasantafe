@@ -109,3 +109,18 @@ test('escapar HTML de los recibos', () => {
   assert.equal(escaparHtml('<img src=x onerror="a()">'), '&lt;img src=x onerror=&quot;a()&quot;&gt;');
   assert.deepEqual(escaparTextos({ cliente: 'A&B', monto: 5 }), { cliente: 'A&amp;B', monto: 5 });
 });
+
+test('paquete con nombre manual: el costo es el precio por saltador escrito por el número de saltadores', async () => {
+  const { calcularDesglose, congelarPrecios } = await import('../src/pages/eventos/calculos.js');
+  const ev = { paquete: 'Paquete especial escuela', fecha: '2026-12-20', saltadores: 12, precioSaltadorManual: 350, extras: [{ concepto: 'Globos', monto: 200 }] };
+  const d = calcularDesglose(ev);
+  assert.equal(d.base, 4200);
+  assert.equal(d.precioUnitario, 350);
+  assert.equal(d.tipoCobro, 'por_saltador');
+  assert.equal(d.total, 4400);
+  const congelado = congelarPrecios(ev);
+  assert.equal(congelado.paquete.precio, 350);
+  assert.equal(congelado.paquete.tipoCobro, 'por_saltador');
+  // Un precio total manual sigue mandando sobre el precio por saltador.
+  assert.equal(calcularDesglose({ ...ev, precioBaseManual: 3000 }).base, 3000);
+});
