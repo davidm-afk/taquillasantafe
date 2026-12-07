@@ -9,7 +9,7 @@ import {
   calcularTotalVenta
 } from './calculos';
 import { useCatalogoEventos } from './useCatalogoEventos';
-import { tipoDeCobro } from '../../data/cobrosEventos';
+import { tipoDeCobro, validarFechaAbono, momentoDelAbono } from '../../data/cobrosEventos';
 import { avisar, confirmar } from '../../utils/avisos';
 
 // Componente Modal de Gestión de Anticipos (Abonar/Liquidar)
@@ -563,6 +563,11 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
       avisar("La fecha del abono debe estar en formato DD/MM/YYYY.");
       return;
     }
+    const errorFecha = validarFechaAbono(fechaAbono.trim());
+    if (errorFecha) {
+      avisar(errorFecha);
+      return;
+    }
     const monto = parseFloat(montoAbono);
     if (isNaN(monto) || monto <= 0) {
       avisar("Por favor ingresa un monto válido mayor a $0.00.");
@@ -596,11 +601,12 @@ const AbonarLiquidarModal = ({ reservacion, onClose, user }) => {
       monto
     };
 
-    // El cobro queda con la fecha y hora REALES en que se registra (entra a lo cobrado de hoy y a la
-    // hora correcta en Métricas). La fecha escrita se guarda aparte como fecha del pago (recibo).
-    const ahora = new Date();
-    const abonoIsoString = ahora.toISOString();
-    const abonoTimestamp = ahora.getTime();
+    // El cobro entra en las ventas del día escrito en "Fecha del abono". Si es hoy, con la hora real
+    // (entra a lo cobrado de hoy y a la hora correcta en Métricas); si es un día anterior (abono que
+    // se captura tarde), a las 12:00 de ese día.
+    const momento = momentoDelAbono(fechaAbono.trim());
+    const abonoIsoString = new Date(momento).toISOString();
+    const abonoTimestamp = momento;
     const tipo = tipoDeCobro({ pagadoAntes: totalAbonado, numPagosAntes: abonos.length, monto, totalEvento });
 
     try {

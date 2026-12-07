@@ -24,3 +24,19 @@ test('cobros guardados antes: tipo según el orden de sus abonos', () => {
   assert.equal(tipoDeAbonoGuardado(r, 'C'), 'Liquidado');
   assert.equal(tipoDeAbonoGuardado(r, 'X'), null);
 });
+
+import { validarFechaAbono, momentoDelAbono } from '../src/data/cobrosEventos.js';
+
+test('abono de hoy entra con la hora real; uno de un día anterior, a las 12:00 de ese día', () => {
+  const ahora = new Date(2026, 11, 7, 10, 35).getTime();
+  assert.equal(momentoDelAbono('07/12/2026', ahora), ahora);
+  assert.equal(momentoDelAbono('27/11/2026', ahora), new Date(2026, 10, 27, 12, 0).getTime());
+});
+
+test('fecha del abono: no se aceptan fechas futuras ni inválidas', () => {
+  const ahora = new Date(2026, 11, 7, 10, 35).getTime();
+  assert.equal(validarFechaAbono('07/12/2026', ahora), null);
+  assert.equal(validarFechaAbono('27/11/2026', ahora), null);
+  assert.match(validarFechaAbono('08/12/2026', ahora), /posterior a hoy/);
+  assert.match(validarFechaAbono('31/02/2026', ahora), /no es válida/);
+});

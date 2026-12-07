@@ -38,3 +38,30 @@ export const clienteDeTextoViejo = (texto) => {
   const m = /Folio\s+\S+\s+-\s+(.+)$/.exec(String(texto || ''));
   return m ? m[1].trim() : '';
 };
+
+// "Fecha del abono" escrita (DD/MM/AAAA) -> Date local a las 00:00, o null si no es una fecha real.
+const fechaEscrita = (texto) => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(texto || '').trim());
+  if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return d.getDate() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 ? d : null;
+};
+const mismoDia = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+// Mensaje de error de la fecha del abono, o null si está bien. No se aceptan fechas futuras.
+export const validarFechaAbono = (texto, ahora = Date.now()) => {
+  const d = fechaEscrita(texto);
+  if (!d) return 'La fecha del abono no es válida. Usa el formato DD/MM/AAAA.';
+  const hoy = new Date(ahora);
+  if (d > hoy && !mismoDia(d, hoy)) return 'La fecha del abono no puede ser posterior a hoy.';
+  return null;
+};
+
+// Momento (ms) con el que el cobro entra en las ventas: si la fecha escrita es hoy, la hora real;
+// si es un día anterior (abono capturado tarde), las 12:00 de ese día.
+export const momentoDelAbono = (texto, ahora = Date.now()) => {
+  const d = fechaEscrita(texto);
+  if (!d || mismoDia(d, new Date(ahora))) return ahora;
+  d.setHours(12, 0, 0, 0);
+  return d.getTime();
+};
