@@ -16,9 +16,10 @@ const FILAS_CORREO = [
 ];
 const ATAJOS_CORREO = ['@gmail.com', '@hotmail.com', '@outlook.com', '@yahoo.com', '.com', '.mx'];
 
+// Teclas grandes: se usan con el dedo en pantallas táctiles.
 const tecla = {
-  minWidth: 0, flex: 1, padding: '14px 0', fontSize: '1.35rem', fontWeight: 'bold',
-  borderRadius: 12, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation',
+  minWidth: 0, flex: 1, minHeight: 66, padding: '16px 0', fontSize: '1.8rem', fontWeight: 'bold',
+  borderRadius: 14, cursor: 'pointer', userSelect: 'none', touchAction: 'manipulation',
 };
 
 const TecladoPantalla = ({ modo = 'texto', onTecla }) => {
@@ -26,27 +27,27 @@ const TecladoPantalla = ({ modo = 'texto', onTecla }) => {
   // onPointerDown evita que el campo pierda el foco y responde más rápido en pantallas táctiles
   const presionar = (k) => (e) => { e.preventDefault(); onTecla(k); };
   return (
-    <div className="neu-box" style={{ padding: 12, maxWidth: modo === 'numero' ? 420 : 1000, margin: '0 auto', userSelect: 'none' }}>
+    <div className="neu-box" style={{ padding: 14, width: '100%', boxSizing: 'border-box', maxWidth: modo === 'numero' ? 560 : 1200, margin: '0 auto', userSelect: 'none' }}>
       {modo === 'correo' && (
         <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
           {ATAJOS_CORREO.map(a => (
-            <button key={a} type="button" className="neu-button" onPointerDown={presionar(a)} style={{ ...tecla, flex: 'none', padding: '10px 14px', fontSize: '1rem' }}>{a}</button>
+            <button key={a} type="button" className="neu-button" onPointerDown={presionar(a)} style={{ ...tecla, flex: 'none', minHeight: 54, padding: '12px 18px', fontSize: '1.2rem' }}>{a}</button>
           ))}
         </div>
       )}
       {filas.map((fila, i) => (
-        <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6, justifyContent: 'center' }}>
+        <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8, justifyContent: 'center' }}>
           {fila.map(k => (
             <button key={k} type="button" className="neu-button" onPointerDown={presionar(k)} style={tecla}>{k}</button>
           ))}
         </div>
       ))}
-      <div style={{ display: 'flex', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
         {modo !== 'numero' && (
-          <button type="button" className="neu-button" onPointerDown={presionar('ESPACIO')} style={{ ...tecla, flex: 4 }}>Espacio</button>
+          <button type="button" className="neu-button" onPointerDown={presionar('ESPACIO')} style={{ ...tecla, flex: 4, fontSize: '1.4rem' }}>Espacio</button>
         )}
-        <button type="button" className="neu-button" onPointerDown={presionar('BORRAR')} style={{ ...tecla, flex: 2, color: 'var(--accent-danger)' }}>⌫ Borrar</button>
-        <button type="button" className="neu-button" onPointerDown={presionar('SIGUIENTE')} style={{ ...tecla, flex: 2, color: 'var(--accent-blue)' }}>Siguiente →</button>
+        <button type="button" className="neu-button" onPointerDown={presionar('BORRAR')} style={{ ...tecla, flex: 2, fontSize: '1.4rem', color: 'var(--accent-danger)' }}>⌫ Borrar</button>
+        <button type="button" className="neu-button" onPointerDown={presionar('SIGUIENTE')} style={{ ...tecla, flex: 2, fontSize: '1.4rem', color: 'var(--accent-blue)' }}>Siguiente →</button>
       </div>
     </div>
   );

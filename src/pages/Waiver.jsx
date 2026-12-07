@@ -33,6 +33,8 @@ const INACTIVIDAD_MS = 3 * 60 * 1000; // si nadie toca la pantalla en 3 min, se 
 const AVANCE_LISTO_MS = 10 * 1000;
 
 const btnGrande = { padding: '18px 28px', fontSize: '1.3rem', fontWeight: 'bold', borderRadius: 14, cursor: 'pointer' };
+// Botón para avanzar al siguiente paso: verde y grande, para que se vea sin buscarlo.
+const btnContinuar = { ...btnGrande, background: '#16a34a', color: '#fff', padding: '18px 40px', fontSize: '1.4rem', boxShadow: '0 4px 12px rgba(22,163,74,.35)' };
 
 // Campo de captura: muestra el valor y al tocarlo se vuelve el campo activo del teclado.
 const Campo = ({ etiqueta, valor, activo, error, onActivar }) => (
@@ -265,6 +267,7 @@ const Waiver = () => {
                 onActivar={() => setActivo({ tipo: 'adulto', campo: c.id })} />
             ))}
           </div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)', marginBottom: 4 }}>Género</div>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -280,10 +283,9 @@ const Waiver = () => {
             </div>
             {errores.genero && <div style={{ color: 'var(--accent-danger)', fontSize: '0.9rem', fontWeight: 'bold', marginTop: 4 }}>{errores.genero}</div>}
           </div>
-          <TecladoPantalla modo={modoTeclado} onTecla={alTeclear} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button type="button" className="neu-button" onClick={continuarAdulto} style={{ ...btnGrande, color: 'var(--accent-blue)' }}>Continuar →</button>
+            <button type="button" className="neu-button" onClick={continuarAdulto} style={btnContinuar}>Continuar →</button>
           </div>
+          <TecladoPantalla modo={modoTeclado} onTecla={alTeclear} />
         </>
       )}
 
@@ -318,13 +320,13 @@ const Waiver = () => {
                 </div>
               ))}
               <button type="button" className="neu-button" onClick={agregarMenor} style={{ ...btnGrande, color: 'var(--accent-blue)', alignSelf: 'flex-start' }}>+ Agregar otro menor</button>
-              {menores.length > 0 && activo.tipo === 'menor' && <TecladoPantalla modo={modoTeclado} onTecla={alTeclear} />}
             </>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <button type="button" className="neu-button" onClick={() => setPaso('adulto')} style={btnGrande}>← Atrás</button>
-            <button type="button" className="neu-button" onClick={continuarMenores} style={{ ...btnGrande, color: 'var(--accent-blue)' }}>Continuar →</button>
+            <button type="button" className="neu-button" onClick={continuarMenores} style={btnContinuar}>Continuar →</button>
           </div>
+          {tieneMenores && menores.length > 0 && activo.tipo === 'menor' && <TecladoPantalla modo={modoTeclado} onTecla={alTeclear} />}
         </>
       )}
 
