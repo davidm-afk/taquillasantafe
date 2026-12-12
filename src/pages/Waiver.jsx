@@ -34,11 +34,12 @@ const AVANCE_LISTO_MS = 10 * 1000;
 
 const btnGrande = { padding: '18px 28px', fontSize: '1.3rem', fontWeight: 'bold', borderRadius: 14, cursor: 'pointer' };
 // Botón para avanzar al siguiente paso: verde y grande, para que se vea sin buscarlo.
+const btnBajar = { ...btnGrande, background: '#0284c7', color: '#fff', padding: '18px 48px', fontSize: '1.4rem', boxShadow: '0 4px 12px rgba(2,132,199,.35)' };
 const btnContinuar = { ...btnGrande, background: '#16a34a', color: '#fff', padding: '18px 40px', fontSize: '1.4rem', boxShadow: '0 4px 12px rgba(22,163,74,.35)' };
 
 // Campo de captura: muestra el valor y al tocarlo se vuelve el campo activo del teclado.
 const Campo = ({ etiqueta, valor, activo, error, onActivar }) => (
-  <div onPointerDown={(e) => { e.preventDefault(); onActivar(); }} style={{ cursor: 'pointer' }}>
+  <div data-campo-activo={activo ? '1' : undefined} onPointerDown={(e) => { e.preventDefault(); onActivar(); }} style={{ cursor: 'pointer' }}>
     <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'var(--text-muted)', marginBottom: 4 }}>{etiqueta}</div>
     <div className="neu-input" style={{
       minHeight: 52, fontSize: '1.35rem', display: 'flex', alignItems: 'center', padding: '8px 14px',
@@ -182,12 +183,32 @@ const Waiver = () => {
     setActivo({ tipo: 'menor', i: menores.length, campo: 'nombre' });
   };
 
+  // El teclado va pegado al fondo: si el campo activo quedó detrás de él (varios menores o
+  // pantalla baja), se desliza la página para que se vea arriba del teclado.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const campo = document.querySelector('[data-campo-activo]');
+      const teclado = document.querySelector('[data-teclado]');
+      if (!campo || !teclado) return;
+      const r = campo.getBoundingClientRect();
+      const limite = teclado.getBoundingClientRect().top - 12;
+      if (r.bottom > limite) window.scrollBy({ top: r.bottom - limite, behavior: 'smooth' });
+      else if (r.top < 12) window.scrollBy({ top: r.top - 12, behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [activo, paso, menores.length]);
+
   // ── Responsiva: el botón aparece solo al llegar al final del texto ──
   const revisarScroll = () => {
     const el = scrollRef.current;
     if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 30) setLlegoAlFinal(true);
   };
   useEffect(() => { if (paso === 'responsiva') revisarScroll(); }, [paso]);
+  // Botón grande para avanzar el texto (además de deslizarlo con el dedo).
+  const bajarResponsiva = () => {
+    const el = scrollRef.current;
+    if (el) el.scrollBy({ top: el.clientHeight * 0.8, behavior: 'smooth' });
+  };
 
   const adultoValido = validarAdulto(adulto).datos;
   const menoresValidos = tieneMenores ? menores.map(m => validarMenor(m).datos) : [];
@@ -333,7 +354,7 @@ const Waiver = () => {
       {paso === 'responsiva' && (
         <>
           <h2 style={{ margin: 0 }}>3. Lee la responsiva hasta el final</h2>
-          <div ref={scrollRef} onScroll={revisarScroll} className="neu-box"
+          <div ref={scrollRef} onScroll={revisarScroll} className="neu-box responsiva-scroll"
             style={{ padding: '22px 28px', height: '62vh', overflowY: 'auto', fontSize: '1.08rem', lineHeight: 1.6, textAlign: 'justify', background: '#fff', color: '#111' }}>
             {RESPONSIVA.map((parrafo, i) => (
               <p key={i} style={{ margin: '0 0 14px 0' }}>
@@ -374,7 +395,7 @@ const Waiver = () => {
             {llegoAlFinal ? (
               <button type="button" className="neu-button" onClick={() => { setHayFirma(false); setPaso('firma'); }} style={{ ...btnGrande, color: 'var(--accent-success)' }}>Finalizar registro →</button>
             ) : (
-              <span style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>Desliza hacia abajo para leer todo el documento ↓</span>
+              <button type="button" className="neu-button" onClick={bajarResponsiva} style={btnBajar}>Bajar ↓</button>
             )}
           </div>
         </>

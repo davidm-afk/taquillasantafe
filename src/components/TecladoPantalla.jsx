@@ -26,7 +26,10 @@ const TecladoPantalla = ({ modo = 'texto', onTecla }) => {
   const filas = modo === 'numero' ? FILAS_NUMERO : modo === 'correo' ? FILAS_CORREO : FILAS_TEXTO;
   // onPointerDown evita que el campo pierda el foco y responde más rápido en pantallas táctiles
   const presionar = (k) => (e) => { e.preventDefault(); onTecla(k); };
+  // Pegado al fondo de la pantalla: si la página es más alta que la pantalla (varios menores,
+  // pantallas bajas) el teclado sigue completo a la vista y lo de arriba se desliza.
   return (
+    <div data-teclado style={{ position: 'sticky', bottom: 0, zIndex: 20, background: 'var(--bg-color)', padding: '6px 0 10px 0' }}>
     <div className="neu-box" style={{ padding: 14, width: '100%', boxSizing: 'border-box', maxWidth: modo === 'numero' ? 560 : 1200, margin: '0 auto', userSelect: 'none' }}>
       {modo === 'correo' && (
         <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -49,6 +52,7 @@ const TecladoPantalla = ({ modo = 'texto', onTecla }) => {
         <button type="button" className="neu-button" onPointerDown={presionar('BORRAR')} style={{ ...tecla, flex: 2, fontSize: '1.4rem', color: 'var(--accent-danger)' }}>⌫ Borrar</button>
         <button type="button" className="neu-button" onPointerDown={presionar('SIGUIENTE')} style={{ ...tecla, flex: 2, fontSize: '1.4rem', color: 'var(--accent-blue)' }}>Siguiente →</button>
       </div>
+    </div>
     </div>
   );
 };
